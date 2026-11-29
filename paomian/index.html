@@ -4,13 +4,20 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <title>泡面经济学研究所</title>
-    <meta name="description" content="一个人，一碗面，一整套颠覆主流经济学的价值体系。" />
+    <meta name="description" content="一个人，一碗面，一整套颠覆主流经济学的价值体系。写下你的一笔消费，接受泡面先生的审判。" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link
-      rel="stylesheet"
+    <link rel="stylesheet" media="print" onload="this.media='all'"
       href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@400&family=Noto+Serif+SC:wght@500;700;900&display=swap"
     />
+    <meta name="theme-color" content="#2b1d12" />
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content="泡面经济学研究所" />
+    <meta property="og:description" content="写下你的一笔消费，接受泡面先生的审判。我们都是泡面，只是他先承认了。" />
+    <meta property="og:image" content="https://yeah-ger.github.io/paomian/hero.jpg" />
+    <meta property="og:url" content="https://yeah-ger.github.io/paomian/" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🍜</text></svg>" />
     <link rel="stylesheet" href="hark.css" />
     <link rel="stylesheet" href="hark-hero.css" />
     <style>
@@ -569,7 +576,7 @@
             <p class="head__sub" id="wall-sub">这里只有真实审判记录，你的会匿名出现在最上方。</p>
           </div>
           <ul class="x-wall" id="wall">
-            <li class="x-wall__empty" id="wall-empty">墙上还空着。第一个被审判的人，会出现在这里。</li>
+            <li class="x-wall__empty" id="wall-empty">正在连接泡面墙…</li>
           </ul>
         </section>
       </main>
@@ -697,14 +704,14 @@
           return { price: 20 + (hash(text + "#price") % 281), guessed: true };
         }
         function askApi(text) {
-          if (!JUDGE_API) return Promise.resolve(null);
+          if (!JUDGE_API || API_DOWN) return Promise.resolve(null);
           var ctrl = window.AbortController ? new AbortController() : null;
-          var timer = setTimeout(function () { if (ctrl) ctrl.abort(); }, 12000);
+          var timer = setTimeout(function () { if (ctrl) ctrl.abort(); }, 9000);
           return Promise.race([
             fetch(JUDGE_API, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ text: text, concentration: hash(text + "#conc") % 101 }), signal: ctrl ? ctrl.signal : undefined })
               .then(function (r) { if (!r.ok) throw new Error("bad"); return r.json(); })
               .then(function (j) { return j && j.verdict && j.law && j.mirror ? j : null; }),
-            new Promise(function (res) { setTimeout(function () { res(null); }, 12000); })
+            new Promise(function (res) { setTimeout(function () { res(null); }, 9000); })
           ]).catch(function () { return null; }).then(function (v) { clearTimeout(timer); return v; });
         }
         function wait(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
@@ -737,6 +744,11 @@
         });
 
         var CUR = null;
+        var API_OK = false, API_DOWN = false;
+        function wallDown() {
+          var em = $("wall-empty");
+          if (em) em.textContent = "当前网络连不上泡面墙（服务器在海外）。审判照常进行，用的是本所离线档案。";
+        }
         function render(text, v, live, opts) {
           opts = opts || {};
           var p = parsePrice(text);
@@ -799,8 +811,11 @@
         }
         /* shared wall from server */
         if (JUDGE_API && window.fetch) {
+          var probeT = setTimeout(function () { if (API_OK) return; API_DOWN = true; wallDown(); }, 6000);
           fetch(JUDGE_API + "/wall").then(function (r) { return r.ok ? r.json() : null; }).then(function (j) {
-            if (!j) return;
+            if (!j) { API_DOWN = true; wallDown(); return; }
+            API_OK = true; API_DOWN = false; clearTimeout(probeT);
+            var em0 = $("wall-empty"); if (em0) em0.textContent = "墙上还空着。第一个被审判的人，会出现在这里。";
             setPmi(j.pmi);
             if (j.count) $("wall-sub").textContent = "真实审判记录 · 已有 " + j.count + " 人认罪。你的会匿名出现在最上方。";
             if (!j.wall || !j.wall.length) return;
@@ -813,7 +828,7 @@
               if (e.c != null) { var b = document.createElement("b"); b.textContent = e.c + "%"; li.appendChild(b); }
               wall.insertBefore(li, wall.firstChild);
             });
-          }).catch(function () {});
+          }).catch(function () { API_DOWN = true; wallDown(); });
         }
         function again() {
           cert.classList.remove("is-on", "is-stamped");
@@ -972,7 +987,7 @@
             if (c.toBlob) c.toBlob(function (b) { lastBlob = b; }, "image/png");
             $("modal").classList.add("is-on");
           };
-          var fontsReady = document.fonts && document.fonts.ready ? document.fonts.ready : Promise.resolve();
+          var fontsReady = Promise.race([document.fonts && document.fonts.ready ? document.fonts.ready : Promise.resolve(), wait(1200)]);
           var qrReady = qrImg.complete ? Promise.resolve() : new Promise(function (r) { qrImg.onload = qrImg.onerror = r; setTimeout(r, 1500); });
           Promise.all([fontsReady, qrReady]).then(go, go);
         }
