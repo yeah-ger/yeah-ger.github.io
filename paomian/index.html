@@ -122,6 +122,10 @@
         border: 1px solid #2b1d121f; display: grid; place-items: center; text-align: center; padding: 18px;
       }
       .x-ex__case img { width: 100%; height: 100%; object-fit: cover; display: block; position: absolute; inset: 0; }
+      .x-ex__case--pic { aspect-ratio: 4 / 3; padding: 0; min-height: 0; background: #1a120c; }
+      .x-ex__cap { position: absolute; left: 0; right: 0; bottom: 0; padding: 22px 12px 10px; background: linear-gradient(to top, #000000c0, transparent); color: #fff7e2; font: var(--type-caption); text-align: left; }
+      .x-ex__cap b { font-family: var(--x-serif); font-size: 17px; margin-right: 6px; }
+      .x-stamp2 { position: absolute; top: 12px; padding: 2px 10px; border: 3px solid currentColor; border-radius: 4px; font-family: var(--x-serif); font-weight: 900; font-size: 22px; background: #fff7e2d9; transform: rotate(-8deg); }
       .x-ex--hero .x-ex__case { aspect-ratio: 4 / 3; padding: 0; }
       .x-ex__obj { font-family: var(--x-serif); font-weight: 900; font-size: 30px; line-height: 1.1; }
       .x-ex__obj small { display: block; font: var(--type-caption); color: var(--x-ink-2); margin-top: 6px; }
@@ -278,6 +282,13 @@
       .x-cert.is-stamped .x-seal { animation: x-stamp 0.45s cubic-bezier(.2,.9,.3,1.3) forwards; }
       @keyframes x-stamp { 0% { opacity: 0; transform: rotate(-16deg) scale(2.4); } 70% { opacity: 0.92; transform: rotate(-16deg) scale(0.94); } 100% { opacity: 0.86; transform: rotate(-16deg) scale(1); } }
       .x-cert__acts { display: flex; flex-wrap: wrap; gap: 10px; }
+      .x-shared { padding: 8px 12px; border-radius: var(--r-s); background: var(--x-yellow); color: var(--x-ink); font-weight: 700; text-align: center; }
+      .x-modal { position: fixed; inset: 0; z-index: 90; display: none; flex-direction: column; align-items: center; justify-content: center; gap: 12px; padding: 18px; background: #120b06e6; }
+      .x-modal.is-on { display: flex; }
+      .x-modal img { max-width: min(92vw, 460px); max-height: 72vh; border-radius: 8px; box-shadow: 0 10px 40px #000a; -webkit-touch-callout: default; }
+      .x-modal p { color: #fff7e2; font: var(--type-caption); text-align: center; }
+      .x-modal__acts { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; }
+      .x-modal .x-cta { background: #fff7e2; color: var(--x-ink); border-color: #fff7e2; }
       .x-cert__acts .x-cta { border-color: var(--x-red); box-shadow: none; }
       .x-hint { font: var(--type-small); color: var(--x-ink-2); min-height: 1.3em; }
       @media (max-width: 599px) {
@@ -299,6 +310,7 @@
       .x-wall li b { color: var(--x-red); font-family: var(--x-mono); font-weight: 400; white-space: nowrap; }
       .x-wall li.is-new { background: var(--x-red); color: #fff7e2; border-color: var(--x-red); animation: x-pop 0.7s var(--ease-out); }
       .x-wall li.is-new b { color: var(--x-yellow); }
+      .x-wall li.x-wall__empty { animation: none; background: transparent; border-style: dashed; color: var(--x-ink-2); }
       @keyframes x-drift { from { transform: translateY(-3px) rotate(-0.4deg); } to { transform: translateY(4px) rotate(0.5deg); } }
       @keyframes x-pop { from { transform: scale(0.8); opacity: 0; } }
 
@@ -326,7 +338,7 @@
   <body>
     <div class="page" id="top">
       <div class="x-ticker" role="marquee" aria-label="全民泡面指数行情">
-        <div class="x-ticker__pmi">全民泡面指数 PMI <b id="pmi">104.7</b><i id="pmi-arrow" class="x-up">▲</i></div>
+        <div class="x-ticker__pmi">全民泡面指数 PMI <b id="pmi">100.0</b><i id="pmi-arrow" class="x-up">▲</i></div>
         <div class="x-ticker__track">
           <div class="x-ticker__run" id="ticker-run">
             <span>萝卜丁口红 1支 ≈ 67 包泡面 <em class="x-up">▲</em></span>
@@ -392,33 +404,34 @@
               </div>
             </article>
             <article class="x-ex">
-              <div class="x-ex__case"><p class="x-ex__obj">PS4<small>附：一款关于『孤独与雨』的独立游戏</small></p></div>
+              <div class="x-ex__case x-ex__case--pic"><img src="ex-ps4.jpg" alt="展柜里的 PS4，旁边小屏幕上是一个在雨里打伞的孤独身影" loading="lazy" /><p class="x-ex__cap"><b>PS4</b>附：一款关于『孤独与雨』的独立游戏</p></div>
               <p class="x-ex__no"><b>No.002</b></p>
               <h3>PS4（只装过文艺独立游戏）</h3>
               <p class="x-ex__note">室友为《荒野大镖客》购入 PS4，研究对象随即购入同款，回家打开了一款关于『孤独与雨』的独立游戏。</p>
             </article>
             <article class="x-ex">
-              <div class="x-ex__case"><p class="x-ex__obj">Switch<small>海拉鲁访问记录：0</small></p></div>
+              <div class="x-ex__case x-ex__case--pic"><img src="ex-switch.jpg" alt="红丝绒垫上的 Switch，屏幕落满灰" loading="lazy" /><p class="x-ex__cap"><b>Switch</b>海拉鲁访问记录：0 · 灰尘为原装</p></div>
               <p class="x-ex__no"><b>No.003</b></p>
               <h3>Switch（同上）</h3>
               <p class="x-ex__note">室友为《塞尔达传说》购入 Switch，研究对象随即购入同款。海拉鲁至今未见其身影。</p>
             </article>
             <article class="x-ex">
-              <div class="x-ex__case"><p class="x-ex__obj">小票 ×1<br />空桶 ×1 箱<small>萝卜丁口红 · 约 67 包泡面</small></p></div>
+              <div class="x-ex__case x-ex__case--pic"><img src="ex-lipstick.jpg" alt="黑金口红与购物小票，身后摞着两柱吃空的泡面桶" loading="lazy" /><p class="x-ex__cap"><b>小票 ×1 · 空桶 ×1 箱</b>萝卜丁口红 · 约 67 包泡面</p></div>
               <p class="x-ex__no"><b>No.004</b></p>
               <h3>萝卜丁口红购物小票，附空泡面桶一箱</h3>
               <p class="x-ex__note">第二段恋爱期间购入。随后约一个月，研究对象三餐以泡面为主。外号由此得名。</p>
             </article>
             <article class="x-ex">
-              <div class="x-ex__case">
-                <div class="x-duo">
-                  <div>食堂餐盘<b>15 元</b><span class="x-exp">贵</span></div>
-                  <div>面包包装袋<b>20 元</b><span class="x-cheap">便宜</span></div>
-                </div>
-              </div>
+              <div class="x-ex__case x-ex__case--pic"><img src="ex-tray.jpg" alt="并排陈列的食堂不锈钢餐盘和一只空面包袋" loading="lazy" /><span class="x-stamp2" style="left:12px;color:var(--x-red)">15 元 · 贵</span><span class="x-stamp2" style="right:12px;color:#1f7a3a;transform:rotate(7deg)">20 元 · 便宜</span><p class="x-ex__cap"><b>餐盘 vs 面包袋</b>相距 300 米，相差 5 元</p></div>
               <p class="x-ex__no"><b>No.005</b></p>
               <h3>食堂 15 元餐盘 / 面包店 20 元面包包装袋</h3>
               <p class="x-ex__note">前者被判定为『太贵了』，后者被判定为『挺便宜』。两件文物相距 300 米，相差 5 元，相隔一整个价值观。</p>
+            </article>
+            <article class="x-ex">
+              <div class="x-ex__case x-ex__case--pic"><img src="ex-tshirt.jpg" alt="两件情侣白 T 恤之间，玻璃罩里供着一张 10 元纸币" loading="lazy" /><p class="x-ex__cap"><b>10 元</b>本馆唯一一件按原价入藏的文物</p></div>
+              <p class="x-ex__no"><b>No.006</b><span class="x-treasure">开馆元老</span></p>
+              <h3>情侣衫一套，附争议款 10 元</h3>
+              <p class="x-ex__note">大学初恋时期，第一任女友在情侣衫费用上多算了 10 元，研究对象当场据理力争，寸币不让。此役之后，江湖人称『十块』。这是『泡面』之前的第一个外号，也是本所全部研究的起点：他那时就知道，爱情是可以对账的。</p>
             </article>
             <button class="x-file" type="button" id="file-x" aria-label="附件 X：宿舍事件档案（机密），点按查看">
               <span class="x-file__top"><span class="x-ex__no"><b>附件 X</b></span><span class="x-secret">机密</span></span>
@@ -521,6 +534,7 @@
               <p class="x-trial__msg" id="trial-msg">审理中…</p>
             </div>
             <article class="x-cert" id="cert" aria-live="polite">
+              <p class="x-shared" id="shared-banner" style="display:none">这是朋友转来的审判书。看完了？轮到你了 ↓</p>
               <div class="x-cert__top"><span>案卷编号 <b id="c-no">PM-2026-0000</b></span><span class="x-src" id="c-src">档案馆调阅</span></div>
               <h3>泡面审判书</h3>
               <div><p class="x-cert__label">访客原文</p><p class="x-cert__quote" id="c-text"></p></div>
@@ -536,8 +550,9 @@
               <div class="x-law"><p class="x-cert__label">你中的定律</p><b id="c-law"></b><p id="c-note"></p></div>
               <p class="x-mirror" id="c-mirror"></p>
               <div class="x-cert__acts">
-                <button class="x-cta" type="button" id="again">再审一笔</button>
-                <button class="x-cta x-cta--ghost" type="button" id="share">截图分享</button>
+                <button class="x-cta x-cta--ghost" type="button" id="again">再审一笔</button>
+                <button class="x-cta" type="button" id="share">生成审判书图片</button>
+                <button class="x-cta x-cta--ghost" type="button" id="share-link">复制分享链接</button>
               </div>
               <p class="x-hint" id="share-hint" aria-live="polite"></p>
               <div class="x-seal" aria-hidden="true">
@@ -551,23 +566,10 @@
           <div class="head">
             <p class="head__eyebrow">PM-2026-WALL · 匿名供述</p>
             <h2>泡面墙：人类非理性消费纪念碑</h2>
-            <p class="head__sub">你的审判结果会匿名出现在最上方。</p>
+            <p class="head__sub" id="wall-sub">这里只有真实审判记录，你的会匿名出现在最上方。</p>
           </div>
           <ul class="x-wall" id="wall">
-            <li>某人，花 800 买了只穿过一次的冲锋衣，泡面浓度 <b>91%</b></li>
-            <li>某人，为了凑满减多买了 60 块零食，泡面浓度 <b>77%</b></li>
-            <li>某人，年费会员续了三年一次没用，泡面浓度 <b>96%</b></li>
-            <li>某人，打车 40 块去吃一顿 25 块的特价，泡面浓度 <b>88%</b></li>
-            <li>某人，买了 3 本书，至今读完 0 本，泡面浓度 <b>72%</b></li>
-            <li>某人，为一张演唱会票蹲了三晚，最后花 1680 收了黄牛票，泡面浓度 <b>84%</b></li>
-            <li>某人，办了 2999 的健身卡，去了 4 次，泡面浓度 <b>95%</b></li>
-            <li>某人，嫌 3 块的公交贵，转头点了 38 块的奶茶，泡面浓度 <b>81%</b></li>
-            <li>某人，跟同事买了同款机械键盘，打字速度没变，泡面浓度 <b>69%</b></li>
-            <li>某人，给游戏角色买了 648 的皮肤，自己穿的还是五年前的 T 恤，泡面浓度 <b>93%</b></li>
-            <li>某人，纪念日送了 520 的花，第二天在拼多多砍一块钱，泡面浓度 <b>86%</b></li>
-            <li>某人，买了 1200 的露营装备，在阳台露营了一次，泡面浓度 <b>90%</b></li>
-            <li>某人，为了包邮多买了一瓶用不上的洗发水，泡面浓度 <b>64%</b></li>
-            <li>某人，报了 699 的早起训练营，第三天睡过了，泡面浓度 <b>89%</b></li>
+            <li class="x-wall__empty" id="wall-empty">墙上还空着。第一个被审判的人，会出现在这里。</li>
           </ul>
         </section>
       </main>
@@ -590,6 +592,15 @@
       </footer>
     </div>
     <div class="x-toast" id="toast" role="status" aria-live="polite"></div>
+    <div class="x-modal" id="modal" role="dialog" aria-modal="true" aria-label="审判书图片">
+      <img id="modal-img" alt="泡面审判书图片" />
+      <p>手机上长按图片即可保存或发给朋友</p>
+      <div class="x-modal__acts">
+        <button class="x-cta" type="button" id="m-save">保存 / 分享图片</button>
+        <button class="x-cta" type="button" id="m-link">复制分享链接</button>
+        <button class="x-cta" type="button" id="m-close">关闭</button>
+      </div>
+    </div>
 
     <script type="application/json" id="bank">{"digital": [{"verdict": "哥们儿，买iPad看网课？我室友买PS4我买了，Switch我也买了，结果全在吃灰，就玩那种俩小时通关的独立游戏。你这iPad最后八成也是盖泡面，但盖泡面它不香吗？", "law": "心理账户", "law_note": "钱按来源分门别类花，数码钱不算钱，饭钱才算钱。", "mirror": "你不是在买设备，是在买那个『我本可以成为的人』。"}, {"verdict": "买机械键盘？我懂，敲代码要有仪式感。但我跟你说，我用黑马克笔涂掉假耐克勾那年，省下的钱买了个二手Switch。你这键盘敲出来的代码，最后还不是给老板换新车？", "law": "补偿性消费", "law_note": "某方面受挫，就靠买买买找补，键盘就是你的心理创可贴。", "mirror": "你敲得再响，也敲不掉心里那句『我是不是不够好』。"}, {"verdict": "买降噪耳机？好家伙，一千多。我当年为给对象买萝卜丁口红，吃了一个月泡面，那才叫降噪——饿得耳鸣。你这耳机降的是地铁噪音，降不了你妈问你工资多少。", "law": "炫耀性消费", "law_note": "买贵东西主要为了给人看，耳机戴头上，标签贴脑门。", "mirror": "你堵住耳朵，是怕听见自己过得其实没那么好。"}, {"verdict": "买Apple Watch？我懂，测心率、看消息。但我跟你说，我食堂15块嫌贵，外面20块面包觉得便宜，这表够我吃一百多个面包。你手腕上那圈，测得出你月底余额心率飙升吗？", "law": "支付隔离", "law_note": "电子支付让花钱没痛感，刷卡一时爽，账单火葬场。", "mirror": "你不是在管理健康，是在用手表假装生活还有节奏。"}, {"verdict": "买投影仪？宿舍白墙一投，氛围感拉满。我买Switch也这么想的，结果只玩文艺小众独立游戏，通关率不到百分之十。你这投影仪最后就是投个B站，然后继续刷手机。", "law": "沉没成本谬误", "law_note": "钱花了就舍不得不用，硬用，结果更亏。", "mirror": "你投在墙上的不是电影，是你想逃进去的两个小时。"}, {"verdict": "买显卡？哥们儿，我懂，生产力工具嘛。但我室友买PS4我买、买Switch我买，最后发现最贵的配置是「我本可以」。你这显卡跑得动3A，跑得动你爸妈老去的速度吗？", "law": "机会成本", "law_note": "买这个的钱，本可以买别的，比如回家那张票。", "mirror": "你升级的是显卡，不是那个总说『等我有空』的自己。"}], "clothes": [{"verdict": "你花两千买双真耐克？我莆田一百八，黑马克笔涂掉假勾，这叫DIY限定款。你多花的一千八，够我买三年泡面，但我室友买PS4我也买了，所以——你开心就好，反正鞋穿脚上，穷不穷只有ATM知道。", "law": "炫耀性消费", "law_note": "买贵东西给别人看，不是给自己用。鞋包最典型，花钱买标签。", "mirror": "你付的不只是鞋钱，是你希望别人怎么看你的那部分自己。"}, {"verdict": "买包？我前女友要萝卜丁口红，我吃俩月泡面。包和口红一个道理——你不是买皮，是买她拆开时那三秒的笑。但要是给自己买，我就得说：你食堂十五块都嫌贵，这包能换多少顿？行吧，你背得开心就行。", "law": "情感账户", "law_note": "为关系存钱，消费是存款动作。包和口红都是存给对方的。", "mirror": "你愿意为谁吃泡面，谁就是你心里最贵的那个标签。"}, {"verdict": "衣服？我大学为十块钱跟对象吵架，现在你一件T恤三百？料子还没我泡面盖厚。但你听我说——我买莆田鞋，用黑笔涂勾，假装是联名。你买真货，假装不心疼。咱俩谁也别笑谁，都是演员。", "law": "心理账户", "law_note": "同一笔钱，来源不同花法不同。衣服钱你单独开了个“形象账户”。", "mirror": "你衣柜里挂着的，是你想成为但还没敢承认的那个人。"}, {"verdict": "你买鞋看测评，我买鞋看鞋底。你花两千，我花一百八，剩下的钱我买了Switch，只玩文艺独立游戏。你说我假，我说你傻。但说实话——你那双真货踩水坑也心疼，我假货踩了就直接扔。谁赢？", "law": "边际效用递减", "law_note": "第一双鞋最爽，第十双就麻木。钱花越多，快乐涨越慢。", "mirror": "你以为在买鞋，其实在买“这次总该够了吧”的那点希望。"}, {"verdict": "买包买鞋我懂，但你别拿“投资自己”骗自己。我室友买PS4我买，买Switch我买，结果只玩五十块的小游戏。你买五千的包，挤地铁怕刮，吃饭怕溅油——到底是你背包，还是包背你？", "law": "狄德罗效应", "law_note": "买一件好东西，就配一套新东西。包来了，鞋和衣服也得跟上。", "mirror": "你怕的不是包刮花，是怕自己配不上那个想象中的生活。"}, {"verdict": "我第二段恋爱为萝卜丁吃泡面，现在想想，那口红她涂了几次？你买衣服鞋包，我买假耐克涂黑勾，都是想被看见。但你比我狠——我骗别人，你骗自己。不过没关系，谁还没个想假装体面的时候。", "law": "信号理论", "law_note": "消费是发信号，告诉别人我是谁。衣服鞋包是最响的喇叭。", "mirror": "你用自己在乎的东西付钱，买的是有人能看懂你的那一眼。"}], "drink": [{"verdict": "一杯奶茶二十块？你不如直接抢我。但要是对象想喝，我立马泡三天面省出来。自己喝就是智商税，给对象买那叫投资，懂？", "law": "心理账户", "law_note": "同样的钱被分进不同心理账户，花起来感受完全不同。奶茶给自己是浪费，给对象是浪漫。", "mirror": "你花出去的每一分，都在替你回答：谁值得你饿着。"}, {"verdict": "咖啡三十？我食堂十五都嫌贵！但你加班到半夜，我懂，那杯不是咖啡，是续命。可你白天困，不就是昨晚刷手机刷的嘛。", "law": "现时偏误", "law_note": "人总为当下的爽买单，却把代价推给未来的自己。咖啡因也是，今晚爽了明早更困。", "mirror": "你总在替明天的自己借钱，却从不问他愿不愿意还。"}, {"verdict": "零食大礼包九十九？我买莆田鞋都只花五十，还得拿黑笔涂勾。但你说追剧没零食没灵魂，行，灵魂真贵。", "law": "狄德罗效应", "law_note": "买了一件东西，就忍不住配齐一整套。追剧配零食，零食配奶茶，奶茶配会员。", "mirror": "你以为在买零食，其实在买那个「本该更完整」的自己。"}, {"verdict": "奶茶第二杯半价你就买两杯？你一个人喝两杯是吧，腹黑点说，你其实就是想骗自己赚了。我懂，我PS4也这么来的。", "law": "交易效用", "law_note": "人贪的不是商品，是「占便宜」的快感。半价让你觉得赢了，其实多花了一杯钱。", "mirror": "你省下的从来不是钱，是那个不肯承认孤单的借口。"}, {"verdict": "手冲咖啡器具一套三百？我Switch只玩小众独立游戏，你喝个咖啡还搞出仪式感。豆子五十，你喝的是豆子还是朋友圈？", "law": "炫耀性消费", "law_note": "买的不只是功能，是身份和品味信号。手冲器具是咖啡界的独立游戏。", "mirror": "你精心摆拍的，是生活，还是别人眼里你该有的生活？"}, {"verdict": "给对象买萝卜丁口红你天天吃泡面，给自己买瓶可乐都要犹豫。我第一段恋爱为十块钱吵架，现在想想，吵的不是钱，是穷。", "law": "利他性消费", "law_note": "为他人花钱时，大脑奖赏区更活跃。给对象买贵口红，比自己喝奶茶还爽。", "mirror": "你用泡面换她一笑，其实是在换「我值得被爱」的证据。"}], "love": [{"verdict": "送萝卜丁口红？当年我为十块钱跟前任吵到食堂阿姨都来劝。但给你花钱我愿意，因为泡面加蛋是投资，加肠是奢侈，加你是我认了。", "law": "心理账户", "law_note": "钱分门别类花，恋爱账户透支也甘愿。", "mirror": "人只会用自己舍不得的东西，去换另一个人的舍不得。"}, {"verdict": "食堂十五块我嫌贵，外面二十块面包我觉得便宜——因为面包能拍照发你，食堂的饭只能发饭卡余额。这波不亏。", "law": "交易效用", "law_note": "同样花钱，参考点不同，感受天差地别。", "mirror": "我们计较的从来不是钱，是钱能不能变成你嘴角那点甜。"}, {"verdict": "室友买PS4我买，买Switch我买，但只玩文艺独立游戏。送礼物也一样，包装可以莆田，心意必须是原厂正品。假勾我用黑笔涂掉，叫DIY。", "law": "信号理论", "law_note": "用可见消费传递不可见心意，真假不重要，信号要到。", "mirror": "人总用最笨的方式证明：我有的不多，但给你的都是真的。"}, {"verdict": "十块钱能吵一架，两百块口红却觉得值——不是双标，是你值得。泡面我连吃一个月，省下来的不是钱，是我不好意思说出口的认真。", "law": "沉没成本", "law_note": "投入越多越难放手，泡面吃出感情来了。", "mirror": "你花出去的所有舍不得，最后都变成了你舍不得的人。"}, {"verdict": "腹黑点说，我送礼物前会算，算你收到时眼睛亮几秒。划算就买，不划算也买。因为算盘打到最后，发现你开心是我唯一没砍价的商品。", "law": "成本收益分析", "law_note": "理性人算账，但感情账往往算成非理性。", "mirror": "人用自己在乎的东西付钱，不是为了赢，是为了不后悔。"}, {"verdict": "柳州人讲实在，我不整虚的。口红要萝卜丁，面包要贵过食堂，泡面要加蛋。但你要是问值不值——废话，不值我早回去吵架了。", "law": "禀赋效应", "law_note": "一旦拥有或认定，估值自动翻倍，包括你。", "mirror": "我们付出去的，从来不是数字，是自己那点不肯说破的在乎。"}], "game": [{"verdict": "买游戏？你先说你买了玩不玩。我室友PS4吃灰，我Switch只玩通关就删。三十块以下独立游戏我秒入，三百块大作我等打骨折。你这叫消费？这叫给G胖送钱还嘴硬。", "law": "心理账户", "law_note": "同样的钱被分进不同口袋，游戏钱花得大方，饭钱抠到死。", "mirror": "你付的从来不是游戏钱，是你想逃进去的那几个小时。"}, {"verdict": "你买皮肤？我懂。我买过十八块赛博朋克小游戏，送三小时寂寞。但你想过没有，你买的是快乐还是别人看你秀的快乐？我穿假耐克都自己涂，你倒好，虚拟球衣买真的。", "law": "炫耀性消费", "law_note": "买东西给别人看，游戏内购尤其爱卖这份虚荣。", "mirror": "可你到底想被谁看见，又愿意为这份看见掏多少。"}, {"verdict": "充648？我食堂十五块嫌贵，但游戏抽卡我能抽到泡面汤都喝干净。你说值不值？值啊，抽到那一刻多爽。爽完呢？我第二段恋爱就是这么把萝卜丁口红抽没的。", "law": "双曲贴现", "law_note": "人偏爱眼前小爽，低估未来吃土的痛，抽卡最典型。", "mirror": "你拿明天的饭钱，换今天一秒被概率宠幸的错觉。"}, {"verdict": "买手柄？我Switch买了，但只玩文艺小众独立游戏。你买精英手柄打排位，输了怪设备。我拿假耐克都能跑操场，你拿真手柄上不了分。钱没错，错的是你以为装备能替你练。", "law": "禀赋效应", "law_note": "一旦拥有就觉得更值钱，于是不断为已有装备加码。", "mirror": "可你真正想买的，是那个不用练也很强的自己吧。"}, {"verdict": "预购？我懂，早买早享受，晚买享折扣。但你预购完骂街的样子，跟我当年为十块钱跟对象吵架一模一样。你不是在买游戏，你是在买‘我比别人先拥有’那口气。", "law": "即时偏误", "law_note": "人总选立刻拥有，哪怕知道等一等更划算。", "mirror": "那口气咽下去之后，剩你一个人对着加载条发呆。"}, {"verdict": "给主播刷礼物？我腹黑说一句，你刷的是存在感。我买莆田耐克用黑笔涂勾，好歹东西在我脚上。你刷完，主播念你ID三秒，你截图发群，然后呢？泡面还是我替你吃？", "law": "社会认同", "law_note": "用消费换群体归属感，刷礼物就是买一句被念到。", "mirror": "你其实只想有个人，在下播后还记得你叫什么。"}], "food": [{"verdict": "点个外卖三十块？当年十块钱我都能跟前任吵到掀桌。但你要是用这三十块换半小时睡眠，我倒觉得你比我精明。", "law": "心理账户", "law_note": "钱在心里分门别类，吃饭的账户你舍得，恋爱的账户我抠死。", "mirror": "你不是在买饭，是在买那个不用算计的自己。"}, {"verdict": "食堂十五块我骂它黑心，外卖二十块我夸它良心。别学我，我这是双标，泡面吃多了脑子会糊。", "law": "参照点依赖", "law_note": "贵贱看跟谁比，食堂是锚，外卖就成了便宜。", "mirror": "你付的每一笔，都在给心里的那把尺子刻线。"}, {"verdict": "给对象买萝卜丁我天天啃泡面，自己点外卖超二十就肉疼。兄弟，你这单要是为别人点的，我敬你是条汉子。", "law": "利他惩罚", "law_note": "为自己花钱心疼，为在乎的人花钱反而踏实。", "mirror": "人只对自己舍不得，对在乎的人从来不问价。"}, {"verdict": "满减凑单多花八块，你以为是省，其实是帮平台清库存。我买假耐克涂黑勾，也是这么骗自己的。", "law": "诱饵效应", "law_note": "凑单的第三样是诱饵，让你觉得占了便宜。", "mirror": "你不是在省钱，是在花钱买一个会过日子的错觉。"}, {"verdict": "外卖等四十分钟就暴躁？我当年等前任回消息能等一晚上。饭凉了能热，有些等待凉了就真凉了。", "law": "沉没成本", "law_note": "等都等了，就更舍不得取消，跟恋爱一个道理。", "mirror": "你舍不得的不是那顿饭，是已经等掉的自己。"}, {"verdict": "一个人点两荤一素，摆盘拍照发圈？我在宿舍吃泡面也加蛋加肠，假装是部队锅。排面这玩意儿，骗自己最管用。", "law": "炫耀性消费", "law_note": "买的是给别人看的信号，哪怕观众只有自己。", "mirror": "你摆的不是盘，是想被谁看见的那点孤单。"}], "sub": [{"verdict": "花三百块买网课眼睛都不眨，当年为十块钱跟对象吵到天亮。你不是爱学习，你是爱那个「买完就变强」的幻觉，跟我买假耐克涂黑勾一个道理。", "law": "支付隔离", "law_note": "钱一旦提前付掉，痛感就隔离了，于是你只感受得到课程承诺，感受不到钱包在哭。", "mirror": "你其实不是舍不得花钱，是舍不得承认自己值得被认真对待。"}, {"verdict": "会员一开就是年费，说省得多。我懂，我买PS4也这么算的。但课你打开过几次？跟我Switch里那堆文艺小众游戏一样，买的是「我本来会成为的那种人」。", "law": "沉没成本谬误", "law_note": "钱花出去后，你为了不认亏而继续投入，哪怕课程本身早就没在看了。", "mirror": "你买下的不是课程，是一个你还没敢活成的版本。"}, {"verdict": "三百块课程你嫌便宜，食堂十五块你骂宰人。兄弟，知识付费的饭是饭，食堂的饭就不是饭？你这是把胃当投资，把脑子当消费。", "law": "心理账户", "law_note": "人把钱分门别类，教育账户舍得花，吃饭账户抠到死，其实都是同一张卡。", "mirror": "你对未来很大方，对今天的自己却总在打折。"}, {"verdict": "你说这课是投资自己，我说你是买了个「我在努力」的截图发朋友圈。跟我用黑笔涂掉假勾说是DIY一样，自欺欺人的手艺，咱俩都一流。", "law": "信号理论", "law_note": "消费有时不是为效果，是为向自己和别人发信号：看，我在进步。", "mirror": "你真正想被看见的，不是你在学，是你还没放弃。"}, {"verdict": "囤了十二门课，一门没看完，还安慰自己「以后有空学」。我当年为给对象买萝卜丁，天天吃泡面，那叫有目标。你这叫有库存没出货，纯压仓。", "law": "拖延折扣", "law_note": "未来的收益被打折，于是你永远选现在买课，而不是现在上课。", "mirror": "你不是没时间，你是怕学完了还是原来的自己。"}, {"verdict": "会员到期提醒一弹，你心一紧就续了。我懂，我室友买PS4我也跟着买。可你续的不是课，是「万一哪天用得上」。兄弟，万一哪天，是哪天？", "law": "损失厌恶", "law_note": "怕失去已拥有的权限，比获得新知识更让你行动，于是你为「怕丢」买单。", "mirror": "你续的不是会员，是你不敢让任何可能性从手里溜走。"}], "other": [{"verdict": "十块钱跟对象吵翻天，转头花两百买蜡烛香薰说疗愈？兄弟，你这账算得比柳州螺蛳粉还绕。我懂，有些钱不是买快乐，是买自己骗自己的许可证。", "law": "心理账户", "law_note": "同样的钱被分进不同口袋，待遇天差地别，杂项消费最容易被赦免。", "mirror": "你不是在买那点东西，是在买一个还能对自己有交代的理由。"}, {"verdict": "食堂十五块嫌贵，二十块面包觉得便宜，你这价格感知是按心情浮动的吧？跟我涂掉假勾一样，换个说法就心安理得。杂项这栏，就是你的黑马克笔。", "law": "交易效用", "law_note": "人对划算感的判断靠参照价，杂项无参照，所以你觉得花多少都合理。", "mirror": "你涂掉的是勾，涂不掉的是你其实一直知道自己缺什么。"}, {"verdict": "室友买PS4你买，买Switch你也买，结果只玩文艺小独立。现在杂项又花一笔？你这是收集自由，不是收集东西，我懂，因为我也是。", "law": "禀赋效应", "law_note": "一旦拥有就觉得值，杂项常买的是拥有感，不是使用价值。", "mirror": "你付钱那刻，是想证明自己还配拥有一点不实用的东西。"}, {"verdict": "为萝卜丁天天吃泡面，我能理解，为杂项花这钱我也理解。人嘛，总得有个地方假装自己不在乎钱。但兄弟，泡面吃多了胃会记得。", "law": "补偿性消费", "law_note": "用花钱弥补某种缺失感，杂项最常背这个锅，因为没人会追问。", "mirror": "你用最省的方式活，只为在某个瞬间显得自己不那么省。"}, {"verdict": "莆田耐克涂成DIY，食堂贵就外面吃，你这逻辑是反向砍价。杂项花这钱，你肯定又说‘这不是一类钱’。行，你赢了，我腹黑但我不拆穿你。", "law": "心智核算", "law_note": "人把支出分门别类算，杂项因无法归类而逃脱理性审查。", "mirror": "你给每笔钱编故事，是因为你怕承认自己也在乎那十块钱。"}, {"verdict": "我第一段恋爱为十块吵架，第二段为口红吃泡面，现在你杂项又花。说白了，人不是不会算，是只肯为在乎的算。你这笔，我批了，但别装。", "law": "情感账户", "law_note": "人在关系里另设一本账，杂项常是情感溢出的出口，跟理性无关。", "mirror": "你为谁付钱，就是你把谁放进了你舍不得省的那本账里。"}]}</script>
     <script src="hark.js"></script>
@@ -609,15 +620,15 @@
         /* ticker */
         var run = $("ticker-run");
         run.innerHTML += run.innerHTML;
-        var pmi = 104.7;
-        setInterval(function () {
-          var d = (Math.random() - 0.48) * 0.6;
-          pmi = Math.max(96, Math.min(118, pmi + d));
+        var pmi = 100;
+        function setPmi(v) {
+          if (typeof v !== "number" || !isFinite(v)) return;
+          var d = v - pmi; pmi = v;
           $("pmi").textContent = pmi.toFixed(1);
           var a = $("pmi-arrow");
           a.textContent = d >= 0 ? "▲" : "▼";
           a.className = d >= 0 ? "x-up" : "x-down";
-        }, 3200);
+        }
 
         /* toast */
         var toastTimer;
@@ -720,18 +731,22 @@
             var live = r[0];
             var cat = live && live.category && BANK[live.category] ? live.category : pickCategory(text);
             var v = live || pickVerdict(cat);
-            render(text, v, !!live);
+            render(text, v, !!live, {});
             busy = false;
           });
         });
 
-        function render(text, v, live) {
+        var CUR = null;
+        function render(text, v, live, opts) {
+          opts = opts || {};
           var p = parsePrice(text);
           var eq = Math.round(p.price / 4.5);
           var h1 = hash(text), h2 = hash(text + "#follow"), h3 = hash(text + "#conc");
           var prem = 0.8 + (h1 % 271) / 100;
           var follow = h2 % 101, conc = h3 % 101;
-          $("c-no").textContent = "PM-2026-" + String(Math.floor(Math.random() * 10000)).padStart(4, "0");
+          var no = opts.no || ("PM-2026-" + String(Math.floor(Math.random() * 10000)).padStart(4, "0"));
+          $("c-no").textContent = no;
+          CUR = { t: text, v: v.verdict, l: v.law, n: v.law_note || "", m: v.mirror, no: no, live: live ? 1 : 0, conc: conc, eq: eq, prem: prem, follow: follow };
           $("c-src").textContent = live ? "AI 泡面先生·实时审理" : "档案馆调阅";
           $("c-text").textContent = text;
           $("c-eq").textContent = "泡面当量 " + eq.toLocaleString("zh-CN") + " 包";
@@ -743,6 +758,7 @@
           $("c-note").textContent = v.law_note || "";
           $("c-mirror").textContent = v.mirror;
           $("share-hint").textContent = "";
+          $("shared-banner").style.display = opts.shared ? "" : "none";
           $("c-prem-bar").style.width = "0"; $("c-follow-bar").style.width = "0";
           trial.classList.remove("is-on");
           cert.classList.add("is-on");
@@ -753,7 +769,8 @@
           }); });
           setTimeout(function () { cert.classList.add("is-stamped"); }, reduce ? 0 : 700);
           cert.scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "start" });
-          addToWall(live && v.wall ? String(v.wall).replace(/^某人，/, "") : text, conc);
+          if (live && !opts.shared) addToWall(v.wall ? String(v.wall).replace(/^某人，/, "") : text, conc);
+          if (live && typeof v.pmi === "number") setPmi(v.pmi);
         }
         function countUp(el, to) {
           if (reduce) { el.textContent = to + "%"; return; }
@@ -775,6 +792,7 @@
           var b = document.createElement("b");
           b.textContent = conc + "%";
           li.appendChild(b);
+          var em = $("wall-empty"); if (em) em.remove();
           var wall = $("wall");
           [].forEach.call(wall.querySelectorAll(".is-new"), function (n) { n.classList.remove("is-new"); n.style.background = "#fff4c7"; });
           wall.insertBefore(li, wall.firstChild);
@@ -782,7 +800,11 @@
         /* shared wall from server */
         if (JUDGE_API && window.fetch) {
           fetch(JUDGE_API + "/wall").then(function (r) { return r.ok ? r.json() : null; }).then(function (j) {
-            if (!j || !j.wall || !j.wall.length) return;
+            if (!j) return;
+            setPmi(j.pmi);
+            if (j.count) $("wall-sub").textContent = "真实审判记录 · 已有 " + j.count + " 人认罪。你的会匿名出现在最上方。";
+            if (!j.wall || !j.wall.length) return;
+            var em = $("wall-empty"); if (em) em.remove();
             var wall = $("wall");
             j.wall.slice().reverse().forEach(function (e) {
               var li = document.createElement("li");
@@ -803,10 +825,184 @@
         }
         $("again").addEventListener("click", again);
         document.querySelector("[data-again]").addEventListener("click", function (e) { e.preventDefault(); again(); });
-        $("share").addEventListener("click", function () {
-          $("share-hint").textContent = "长按或截图保存，发给你身边的泡面";
-          toast("长按或截图保存，发给你身边的泡面");
-        });
+        /* ===== share system ===== */
+        var SITE = "https://yeah-ger.github.io/paomian/";
+        function b64e(o) { var s = unescape(encodeURIComponent(JSON.stringify(o))); return btoa(s).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, ""); }
+        function b64d(s) { s = s.replace(/-/g, "+").replace(/_/g, "/"); while (s.length % 4) s += "="; return JSON.parse(decodeURIComponent(escape(atob(s)))); }
+        function shareUrl() {
+          if (!CUR) return SITE;
+          return SITE + "#v=" + b64e({ t: CUR.t, v: CUR.v, l: CUR.l, n: CUR.n, m: CUR.m, no: CUR.no, live: CUR.live });
+        }
+        function copyText(t) {
+          if (navigator.clipboard && navigator.clipboard.writeText) return navigator.clipboard.writeText(t).then(function () { return true; }, function () { return fallbackCopy(t); });
+          return Promise.resolve(fallbackCopy(t));
+        }
+        function fallbackCopy(t) {
+          var ta = document.createElement("textarea"); ta.value = t; ta.setAttribute("readonly", ""); ta.style.position = "fixed"; ta.style.opacity = "0";
+          document.body.appendChild(ta); ta.select(); var ok = false; try { ok = document.execCommand("copy"); } catch (e) {} ta.remove(); return ok;
+        }
+        function copyLink() {
+          var u = shareUrl();
+          var msg = "我被泡面审判庭判了：「" + (CUR ? CUR.l : "") + "」。你也来认罪 → " + u;
+          copyText(msg).then(function (ok) { toast(ok ? "链接已复制，去粘贴给你身边的泡面" : "复制失败，请手动复制地址栏"); });
+        }
+
+        var qrImg = new Image(); qrImg.src = "qr.png";
+        var SERIF = '"Noto Serif SC","Songti SC","STSong","SimSun",serif';
+        function wrap(ctx, text, maxW) {
+          var toks = text.match(/[A-Za-z0-9.,%x$¥]+|\n|[\s\S]/g) || [];
+          var lines = [], line = "";
+          toks.forEach(function (tk) {
+            if (tk === "\n") { lines.push(line); line = ""; return; }
+            if (ctx.measureText(line + tk).width > maxW && line) {
+              if (/^[，。！？、；：”）》,.!?;:]$/.test(tk)) { var last = line.slice(-1); lines.push(line.slice(0, -1)); line = last + tk; return; }
+              lines.push(line); line = tk;
+            } else line += tk;
+          });
+          if (line) lines.push(line);
+          var n = lines.length;
+          if (n > 1 && lines[n - 1].replace(/[，。！？、；：”）》,.!?;:]/g, "").length <= 2) {
+            var prev = lines[n - 2], cut = Math.max(1, Math.floor(prev.length / 3));
+            lines[n - 2] = prev.slice(0, prev.length - cut); lines[n - 1] = prev.slice(prev.length - cut) + lines[n - 1];
+          }
+          return lines;
+        }
+        function drawSeal(ctx, cx, cy, r, color) {
+          ctx.save(); ctx.translate(cx, cy); ctx.rotate(-0.28); ctx.globalAlpha = 0.85;
+          ctx.strokeStyle = color; ctx.fillStyle = color;
+          ctx.lineWidth = r * 0.075; ctx.beginPath(); ctx.arc(0, 0, r, 0, Math.PI * 2); ctx.stroke();
+          ctx.lineWidth = r * 0.018; ctx.beginPath(); ctx.arc(0, 0, r * 0.88, 0, Math.PI * 2); ctx.stroke();
+          var t = "泡面经济学研究所"; ctx.font = "700 " + Math.round(r * 0.2) + "px " + SERIF; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+          var span = Math.PI * 1.15, start = -Math.PI / 2 - span / 2;
+          for (var i = 0; i < t.length; i++) {
+            var a = start + span * (i + 0.5) / t.length;
+            ctx.save(); ctx.rotate(a + Math.PI / 2); ctx.fillText(t[i], 0, -r * 0.68); ctx.restore();
+          }
+          ctx.beginPath();
+          for (var k = 0; k < 10; k++) { var rr = k % 2 ? r * 0.13 : r * 0.3, aa = -Math.PI / 2 + k * Math.PI / 5; ctx.lineTo(Math.cos(aa) * rr, Math.sin(aa) * rr - r * 0.02); }
+          ctx.closePath(); ctx.fill();
+          ctx.font = "700 " + Math.round(r * 0.19) + "px " + SERIF; ctx.fillText("鉴定专用章", 0, r * 0.52);
+          ctx.restore();
+        }
+        function makeImage() {
+          var W = 1080, P = 84, CW = W - P * 2;
+          var c = document.createElement("canvas"), ctx = c.getContext("2d");
+          // measure pass
+          function layout(draw) {
+            var y = 0;
+            function text(str, size, weight, color, lh, opt) {
+              opt = opt || {};
+              ctx.font = (weight || 400) + " " + size + "px " + (opt.font || SERIF);
+              var ls = wrap(ctx, str, opt.w || CW);
+              if (draw) { ctx.fillStyle = color; ctx.textAlign = opt.align || "left"; ctx.textBaseline = "top";
+                ls.forEach(function (l, i) { ctx.fillText(l, opt.align === "center" ? W / 2 : (opt.x || P), y + i * size * lh); }); }
+              y += ls.length * size * lh;
+            }
+            y = 70;
+            text("案卷编号 " + CUR.no + "    " + (CUR.live ? "AI 泡面先生·实时审理" : "档案馆调阅"), 26, 400, "#7a6552", 1.4, { font: "ui-monospace,Menlo,monospace" });
+            y += 34;
+            text("泡 面 审 判 书", 84, 900, "#2b1d12", 1.15, { align: "center" });
+            y += 18;
+            if (draw) { ctx.fillStyle = "#c4161c"; ctx.fillRect(W / 2 - 60, y, 120, 6); }
+            y += 46;
+            text("访客原文", 28, 700, "#c4161c", 1.4); y += 8;
+            var qy = y; ctx.font = "400 38px " + SERIF; var ql = wrap(ctx, "「" + CUR.t + "」", CW - 56).length;
+            if (draw) { ctx.fillStyle = "#e9dcc0"; roundRect(ctx, P, qy, CW, ql * 38 * 1.5 + 44, 14); ctx.fill(); }
+            y += 22; text("「" + CUR.t + "」", 38, 400, "#2b1d12", 1.5, { x: P + 28, w: CW - 56 }); y += 22 + 40;
+            // meters
+            var my = y;
+            if (draw) {
+              ctx.fillStyle = "#2b1d12"; roundRect(ctx, P, my, CW, 210, 18); ctx.fill();
+              ctx.fillStyle = "#f5c518"; ctx.textBaseline = "top"; ctx.textAlign = "left";
+              ctx.font = "700 28px " + SERIF; ctx.fillText("泡面浓度", P + 36, my + 30);
+              ctx.font = "900 112px " + SERIF; ctx.fillText(CUR.conc + "%", P + 30, my + 66);
+              ctx.fillStyle = "#fff7e2"; ctx.textAlign = "right";
+              ctx.font = "400 30px " + SERIF;
+              ctx.fillText("泡面当量  " + CUR.eq.toLocaleString("zh-CN") + " 包", W - P - 36, my + 40);
+              ctx.fillText("场景溢价系数  " + CUR.prem.toFixed(1) + "x", W - P - 36, my + 92);
+              ctx.fillText("跟风指数  " + CUR.follow + "%", W - P - 36, my + 144);
+            }
+            y += 210 + 54;
+            text("泡面先生批示", 28, 700, "#c4161c", 1.4); y += 10;
+            text(CUR.v, 40, 400, "#2b1d12", 1.6); y += 44;
+            var lawY = y;
+            text("你中的定律", 28, 700, "#c4161c", 1.4); y += 6;
+            text(CUR.l, 60, 900, "#2b1d12", 1.3);
+            if (CUR.n) { y += 6; text(CUR.n, 32, 400, "#5a4636", 1.55); }
+            y += 50;
+            if (draw) { ctx.strokeStyle = "#2b1d1240"; ctx.lineWidth = 2; ctx.setLineDash([10, 8]); ctx.beginPath(); ctx.moveTo(P, y); ctx.lineTo(W - P, y); ctx.stroke(); ctx.setLineDash([]); }
+            y += 44;
+            text(CUR.m, 44, 700, "#9e1015", 1.55, { align: "center", w: CW - 40 });
+            y += 70;
+            // footer
+            var fy = y;
+            if (draw) {
+              ctx.fillStyle = "#2b1d12"; ctx.fillRect(0, fy, W, 250);
+              if (qrImg.complete && qrImg.naturalWidth) ctx.drawImage(qrImg, W - P - 170, fy + 40, 170, 170);
+              ctx.fillStyle = "#f5c518"; ctx.textAlign = "left"; ctx.textBaseline = "top";
+              ctx.font = "900 44px " + SERIF; ctx.fillText("泡面经济学研究所", P, fy + 50);
+              ctx.fillStyle = "#fff7e2"; ctx.font = "400 28px " + SERIF;
+              ctx.fillText("我们都是泡面，只是他先承认了。", P, fy + 118);
+              ctx.fillStyle = "#c9b79c"; ctx.font = "400 24px ui-monospace,Menlo,monospace";
+              ctx.fillText("扫码，提交你的一笔消费 →", P, fy + 170);
+            }
+            y += 250;
+            layout.lawY = lawY;
+            return y;
+          }
+          ctx.font = "400 30px " + SERIF;
+          var H = Math.ceil(layout(false));
+          c.width = W; c.height = H;
+          ctx.fillStyle = "#f4ecd8"; ctx.fillRect(0, 0, W, H);
+          ctx.strokeStyle = "#c4161c"; ctx.lineWidth = 6; ctx.strokeRect(24, 24, W - 48, H - 250 - 24 - 12);
+          ctx.lineWidth = 2; ctx.strokeRect(36, 36, W - 72, H - 250 - 48 - 12);
+          layout(true);
+          drawSeal(ctx, W - P - 120, layout.lawY + 70, 112, "#c4161c");
+          return c;
+        }
+        function roundRect(ctx, x, y, w, h, r) { ctx.beginPath(); ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r); ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath(); }
+        var lastBlob = null, lastUrl = "";
+        function openImage() {
+          if (!CUR) return;
+          var go = function () {
+            var c = makeImage();
+            lastUrl = c.toDataURL("image/png");
+            $("modal-img").src = lastUrl;
+            lastBlob = null;
+            if (c.toBlob) c.toBlob(function (b) { lastBlob = b; }, "image/png");
+            $("modal").classList.add("is-on");
+          };
+          var fontsReady = document.fonts && document.fonts.ready ? document.fonts.ready : Promise.resolve();
+          var qrReady = qrImg.complete ? Promise.resolve() : new Promise(function (r) { qrImg.onload = qrImg.onerror = r; setTimeout(r, 1500); });
+          Promise.all([fontsReady, qrReady]).then(go, go);
+        }
+        function saveImage() {
+          var name = "泡面审判书-" + (CUR ? CUR.no : "") + ".png";
+          if (lastBlob && window.File && navigator.canShare) {
+            var f = new File([lastBlob], name, { type: "image/png" });
+            if (navigator.canShare({ files: [f] })) { navigator.share({ files: [f], title: "泡面审判书", text: "我被泡面审判庭判了，你也来 → " + SITE }).catch(function () {}); return; }
+          }
+          var a = document.createElement("a"); a.href = lastUrl; a.download = name; document.body.appendChild(a); a.click(); a.remove();
+          toast("如果没有自动下载，长按图片保存");
+        }
+        $("share").addEventListener("click", openImage);
+        $("share-link").addEventListener("click", copyLink);
+        $("m-link").addEventListener("click", copyLink);
+        $("m-save").addEventListener("click", saveImage);
+        $("m-close").addEventListener("click", function () { $("modal").classList.remove("is-on"); });
+        $("modal").addEventListener("click", function (e) { if (e.target === $("modal")) $("modal").classList.remove("is-on"); });
+
+        /* open a shared verdict */
+        (function () {
+          var m = location.hash.match(/#v=([A-Za-z0-9_-]+)/);
+          if (!m) return;
+          try {
+            var d = b64d(m[1]);
+            if (!d || !d.t || !d.v) return;
+            render(String(d.t).slice(0, 200), { verdict: String(d.v).slice(0, 300), law: String(d.l || "").slice(0, 40), law_note: String(d.n || "").slice(0, 120), mirror: String(d.m || "").slice(0, 120) }, !!d.live, { shared: true, no: String(d.no || "").slice(0, 20) });
+            form.style.display = "";
+          } catch (e) {}
+        })();
 
         /* ending */
         var lines = [].slice.call(document.querySelectorAll("#end-lines p"));
