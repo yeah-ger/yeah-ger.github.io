@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>面说</title>
+<meta name="description" content="和一碗泡面对话。它只信一套主义：泡面主义。">
+<meta property="og:title" content="面说">
+<meta property="og:description" content="和一碗泡面对话。它只信一套主义：泡面主义。">
+<meta name="theme-color" content="#f4efe6">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🍜</text></svg>">
+<style>
+:root{--bg:#f4efe6;--ink:#1d1a16;--mute:#8a8174;--line:#e3dccf;--me:#1d1a16;--red:#b0392b}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%}
+body{background:var(--bg);color:var(--ink);font:16px/1.65 -apple-system,"PingFang SC","Noto Sans SC","Microsoft YaHei",sans-serif;display:flex;flex-direction:column;max-width:640px;margin:0 auto;padding:0 20px}
+header{padding:44px 0 18px;text-align:center}
+.bowl{font-size:44px;line-height:1;position:relative;display:inline-block}
+.bowl i{position:absolute;left:50%;top:-14px;width:2px;height:14px;background:var(--mute);opacity:.35;border-radius:2px;animation:st 2.4s ease-in-out infinite}
+.bowl i:nth-child(1){margin-left:-10px}.bowl i:nth-child(2){animation-delay:.8s}.bowl i:nth-child(3){margin-left:10px;animation-delay:1.6s}
+@keyframes st{0%{transform:translateY(6px);opacity:0}50%{opacity:.4}100%{transform:translateY(-10px);opacity:0}}
+h1{font:700 30px/1.2 "Songti SC","Noto Serif SC",serif;letter-spacing:.3em;margin:14px 0 4px;padding-left:.3em}
+header p{color:var(--mute);font-size:13px}
+#log{flex:1;overflow-y:auto;padding:12px 0 8px;scroll-behavior:smooth}
+.m{margin:14px 0;max-width:86%;white-space:pre-wrap;word-break:break-word}
+.m.mian{font-family:"Songti SC","Noto Serif SC",serif;font-size:17px}
+.m.mian::before{content:"面　";color:var(--red);font-weight:700}
+.m.me{margin-left:auto;text-align:right;color:var(--mute)}
+.m.wait{color:var(--mute)}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin:6px 0 4px}
+.chips button{border:1px solid var(--line);background:none;color:var(--ink);border-radius:999px;padding:6px 12px;font:inherit;font-size:13px;cursor:pointer}
+form{display:flex;gap:10px;padding:12px 0 calc(16px + env(safe-area-inset-bottom));border-top:1px solid var(--line)}
+input{flex:1;border:none;background:none;font:inherit;font-size:16px;color:var(--ink);outline:none;padding:8px 0}
+form button{border:none;background:var(--ink);color:var(--bg);border-radius:999px;padding:0 18px;font:inherit;font-size:15px;cursor:pointer}
+form button:disabled{opacity:.3}
+footer{text-align:center;color:var(--mute);font-size:11px;padding:0 0 10px}
+footer a{color:inherit}
+</style>
+</head>
+<body>
+<header>
+  <div class="bowl"><i></i><i></i><i></i>🍜</div>
+  <h1>面说</h1>
+  <p>一碗泡了很多年的面。只信泡面主义。</p>
+</header>
+<div id="log">
+  <div class="m mian">这位面友，坐。爱情、钱、工作、面子，随便问。本面只按判例回答。</div>
+  <div class="chips" id="chips">
+    <button>该不该跟对象 AA？</button><button>工资 3000，想买 8000 的手机</button><button>买假货丢人吗？</button><button>朋友都在买，我要不要跟？</button>
+  </div>
+</div>
+<form id="f" autocomplete="off">
+  <input id="q" maxlength="200" placeholder="问面…" enterkeyhint="send">
+  <button id="b">说</button>
+</form>
+<footer>泡面主义解释权归本面所有 · <a href="../paomian/">泡面经济学研究所</a></footer>
+<script>
+var API="https://mianshuo.paomian-lab.workers.dev";
+var log=document.getElementById("log"),q=document.getElementById("q"),b=document.getElementById("b"),hist=[],busy=false;
+var OFF=["参见十块案：大事可以糊涂，十块必须清醒。你这个问题，先换算成泡面再说。",
+"参见口红案：付出是真的，胃也是真的。至于值不值，那是对方的事。",
+"参见莆田案：东西可以假，故事必须真。你缺的不是钱，是一支黑马克笔。",
+"参见面包案：食堂 15 嫌贵，面包店 20 划算。价格不重要，在哪付钱才重要。",
+"参见 Switch 案：硬件跟风，灵魂独立。设备是社交，品味是自我。",
+"本面今天水没烧开（连不上后厨）。先泡一碗，三分钟后再问。"];
+function add(t,c){var d=document.createElement("div");d.className="m "+c;d.textContent=t;log.appendChild(d);log.scrollTop=log.scrollHeight;return d}
+function ask(t){
+  t=t.trim(); if(!t||busy) return; busy=true; b.disabled=true;
+  var ch=document.getElementById("chips"); if(ch) ch.remove();
+  add(t,"me"); hist.push({role:"user",content:t}); q.value="";
+  var w=add("面在泡…","mian wait");
+  var ctl=window.AbortController?new AbortController():null, tm=setTimeout(function(){ctl&&ctl.abort()},15000);
+  fetch(API,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({messages:hist.slice(-10)}),signal:ctl&&ctl.signal})
+  .then(function(r){return r.json().then(function(j){j._s=r.status;return j})})
+  .then(function(j){
+    var t=j.reply|| (j._s==429?"慢点，面也要时间泡。一分钟后再问。":OFF[Math.floor(Math.random()*5)]);
+    w.className="m mian"; w.textContent=t; if(j.reply) hist.push({role:"assistant",content:t});
+  }).catch(function(){w.className="m mian"; w.textContent=OFF[5];})
+  .then(function(){clearTimeout(tm);busy=false;b.disabled=false;log.scrollTop=log.scrollHeight;q.focus()});
+}
+document.getElementById("f").onsubmit=function(e){e.preventDefault();ask(q.value)};
+document.getElementById("chips").onclick=function(e){if(e.target.tagName=="BUTTON")ask(e.target.textContent)};
+</script>
+</body>
+</html>
