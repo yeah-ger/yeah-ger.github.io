@@ -41,8 +41,8 @@ body.chatting #new{display:block}
 @keyframes dt{0%,80%,100%{opacity:.2;transform:translateY(0)}40%{opacity:1;transform:translateY(-3px)}}
 .cur::after{content:"▍";color:var(--red);animation:bl 1s steps(1) infinite;margin-left:1px}
 @keyframes bl{50%{opacity:0}}
-.acts{display:flex;gap:14px;margin-top:4px;font:12px/1 -apple-system,sans-serif;color:var(--mute)}
-.acts button{border:none;background:none;color:inherit;font:inherit;cursor:pointer;padding:4px 0}
+.acts{display:flex;gap:8px;margin-top:8px;font:13px/1 -apple-system,sans-serif;color:var(--ink)}
+.acts button{border:1px solid var(--line);background:var(--card);color:inherit;font:inherit;cursor:pointer;padding:6px 12px;border-radius:999px}
 .chips{display:flex;flex-wrap:wrap;gap:8px;margin:4px 0 8px;animation:in .4s ease both}
 .chips button{border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:999px;padding:7px 13px;font:inherit;font-size:13px;line-height:1.3;cursor:pointer;text-align:left}
 .chips button:active{background:var(--line)}
@@ -95,7 +95,7 @@ function addActs(d,t){var a=document.createElement("div");a.className="acts";a.i
   d.appendChild(a)}
 function render(){log.innerHTML="";mianBubble(GREET);if(!hist.length){chips(pick(4));document.body.classList.remove("chatting");return}
   document.body.classList.add("chatting");
-  hist.forEach(function(m,i){if(m.role==="user")el("m me",esc(m.content));else mianBubble(m.content,i===hist.length-1)});down()}
+  hist.forEach(function(m,i){if(m.role==="user")el("m me",esc(m.content));else mianBubble(m.content,i===hist.length-1)});chips(pick(3));down()}
 function split(raw){var i=raw.indexOf("::");return i<0?{t:raw.trim(),f:[]}:{t:raw.slice(0,i).trim(),f:raw.slice(i+2).split(/[|｜]/).map(function(s){return s.trim()}).filter(Boolean).slice(0,2)}}
 function ask(t,again){
   t=(t||"").trim(); if(!t||busy) return; busy=true; b.disabled=true; document.body.classList.add("chatting","cooking");
@@ -107,7 +107,7 @@ function ask(t,again){
   function show(final){var s=split(raw);d.innerHTML="<b>面</b>"+fmt(s.t);if(!final)d.classList.add("cur");else d.classList.remove("cur");down();return s}
   function done(text,fol,ok){clearTimeout(tm);d.classList.remove("cur");d.innerHTML="<b>面</b>"+fmt(text);
     if(ok){hist.push({role:"assistant",content:text});save();addActs(d,text)}else{hist.pop()}
-    var f=(fol&&fol.length?fol:[]).concat(pick(1,fol)).slice(0,3);chips(f);
+    var f=(fol||[]).slice(0,2);f=f.concat(pick(3-f.length,f));chips(f);
     busy=false;b.disabled=false;document.body.classList.remove("cooking");down()}
   fetch(API,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({messages:hist.slice(-10)}),signal:ctl&&ctl.signal}).then(function(r){
     if(r.status===429) return done("慢点，这位汤底。面也要三分钟才泡得开，一分钟后再问。",[],false);
