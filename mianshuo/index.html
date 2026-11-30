@@ -2,84 +2,129 @@
 <html lang="zh-CN">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=resizes-content">
 <title>面说</title>
 <meta name="description" content="和一碗泡面对话。它只信一套主义：泡面主义。">
 <meta property="og:title" content="面说">
 <meta property="og:description" content="和一碗泡面对话。它只信一套主义：泡面主义。">
 <meta name="theme-color" content="#f4efe6">
+<meta name="apple-mobile-web-app-capable" content="yes">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🍜</text></svg>">
 <style>
-:root{--bg:#f4efe6;--ink:#1d1a16;--mute:#8a8174;--line:#e3dccf;--me:#1d1a16;--red:#b0392b}
-*{box-sizing:border-box;margin:0;padding:0}
+:root{--bg:#f4efe6;--card:#fbf8f2;--ink:#1d1a16;--mute:#8f8679;--line:#e4dccd;--red:#b0392b;--serif:"Songti SC","STSong","Noto Serif SC","Source Han Serif SC",serif}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
 html,body{height:100%}
-body{background:var(--bg);color:var(--ink);font:16px/1.65 -apple-system,"PingFang SC","Noto Sans SC","Microsoft YaHei",sans-serif;display:flex;flex-direction:column;max-width:640px;margin:0 auto;padding:0 20px}
-header{padding:44px 0 18px;text-align:center}
-.bowl{font-size:44px;line-height:1;position:relative;display:inline-block}
-.bowl i{position:absolute;left:50%;top:-14px;width:2px;height:14px;background:var(--mute);opacity:.35;border-radius:2px;animation:st 2.4s ease-in-out infinite}
-.bowl i:nth-child(1){margin-left:-10px}.bowl i:nth-child(2){animation-delay:.8s}.bowl i:nth-child(3){margin-left:10px;animation-delay:1.6s}
-@keyframes st{0%{transform:translateY(6px);opacity:0}50%{opacity:.4}100%{transform:translateY(-10px);opacity:0}}
-h1{font:700 30px/1.2 "Songti SC","Noto Serif SC",serif;letter-spacing:.3em;margin:14px 0 4px;padding-left:.3em}
-header p{color:var(--mute);font-size:13px}
-#log{flex:1;overflow-y:auto;padding:12px 0 8px;scroll-behavior:smooth}
-.m{margin:14px 0;max-width:86%;white-space:pre-wrap;word-break:break-word}
-.m.mian{font-family:"Songti SC","Noto Serif SC",serif;font-size:17px}
-.m.mian::before{content:"面　";color:var(--red);font-weight:700}
-.m.me{margin-left:auto;text-align:right;color:var(--mute)}
-.m.wait{color:var(--mute)}
-.chips{display:flex;flex-wrap:wrap;gap:8px;margin:6px 0 4px}
-.chips button{border:1px solid var(--line);background:none;color:var(--ink);border-radius:999px;padding:6px 12px;font:inherit;font-size:13px;cursor:pointer}
-form{display:flex;gap:10px;padding:12px 0 calc(16px + env(safe-area-inset-bottom));border-top:1px solid var(--line)}
-input{flex:1;border:none;background:none;font:inherit;font-size:16px;color:var(--ink);outline:none;padding:8px 0}
-form button{border:none;background:var(--ink);color:var(--bg);border-radius:999px;padding:0 18px;font:inherit;font-size:15px;cursor:pointer}
-form button:disabled{opacity:.3}
-footer{text-align:center;color:var(--mute);font-size:11px;padding:0 0 10px}
+body{background:var(--bg);color:var(--ink);font:16px/1.7 -apple-system,"PingFang SC","Noto Sans SC","Microsoft YaHei",sans-serif;display:flex;flex-direction:column;height:100dvh;max-width:640px;margin:0 auto}
+header{position:relative;padding:calc(18px + env(safe-area-inset-top)) 20px 10px;text-align:center;transition:padding .4s}
+.bowl{font-size:46px;line-height:1;position:relative;display:inline-block;transition:font-size .4s}
+.bowl i{position:absolute;left:50%;top:-12px;width:2px;height:14px;background:var(--mute);border-radius:2px;opacity:0;animation:st 2.6s ease-in-out infinite}
+.bowl i:nth-child(1){margin-left:-11px}.bowl i:nth-child(2){animation-delay:.85s}.bowl i:nth-child(3){margin-left:11px;animation-delay:1.7s}
+body.cooking .bowl i{animation-duration:1s}
+@keyframes st{0%{transform:translateY(6px) scaleY(.6);opacity:0}40%{opacity:.45}100%{transform:translateY(-12px) scaleY(1.2);opacity:0}}
+h1{font:700 28px/1.2 var(--serif);letter-spacing:.35em;margin:12px 0 2px;padding-left:.35em}
+.sub{color:var(--mute);font-size:13px;transition:opacity .3s}
+body.chatting header{padding-top:calc(10px + env(safe-area-inset-top));padding-bottom:6px;display:flex;align-items:center;justify-content:center;gap:10px}
+body.chatting .bowl{font-size:24px}
+body.chatting h1{font-size:18px;margin:0}
+body.chatting .sub{display:none}
+#new{position:absolute;right:16px;bottom:8px;border:none;background:none;color:var(--mute);font:inherit;font-size:13px;cursor:pointer;display:none}
+body.chatting #new{display:block}
+#log{flex:1;overflow-y:auto;padding:8px 20px 12px;-webkit-overflow-scrolling:touch}
+.m{margin:18px 0;max-width:88%;white-space:pre-wrap;word-break:break-word;animation:in .35s ease both}
+@keyframes in{from{opacity:0;transform:translateY(6px)}}
+.mian{font:17px/1.8 var(--serif)}
+.mian b{color:var(--red);font-weight:700;margin-right:.6em}
+.mian .case{color:var(--red);border-bottom:1px dotted var(--red)}
+.me{margin-left:auto;width:fit-content;background:var(--ink);color:var(--bg);padding:8px 14px;border-radius:18px 18px 4px 18px;font-size:15px}
+.dots span{display:inline-block;width:6px;height:6px;margin:0 2px;border-radius:50%;background:var(--mute);animation:dt 1.2s infinite}
+.dots span:nth-child(2){animation-delay:.2s}.dots span:nth-child(3){animation-delay:.4s}
+@keyframes dt{0%,80%,100%{opacity:.2;transform:translateY(0)}40%{opacity:1;transform:translateY(-3px)}}
+.cur::after{content:"▍";color:var(--red);animation:bl 1s steps(1) infinite;margin-left:1px}
+@keyframes bl{50%{opacity:0}}
+.acts{display:flex;gap:14px;margin-top:4px;font:12px/1 -apple-system,sans-serif;color:var(--mute)}
+.acts button{border:none;background:none;color:inherit;font:inherit;cursor:pointer;padding:4px 0}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin:4px 0 8px;animation:in .4s ease both}
+.chips button{border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:999px;padding:7px 13px;font:inherit;font-size:13px;line-height:1.3;cursor:pointer;text-align:left}
+.chips button:active{background:var(--line)}
+form{display:flex;align-items:flex-end;gap:10px;margin:0 14px calc(12px + env(safe-area-inset-bottom));padding:8px 8px 8px 16px;background:var(--card);border:1px solid var(--line);border-radius:24px}
+textarea{flex:1;border:none;background:none;font:inherit;font-size:16px;line-height:1.5;color:var(--ink);outline:none;resize:none;max-height:120px;padding:6px 0}
+textarea::placeholder{color:var(--mute)}
+form button{flex:none;width:38px;height:38px;border:none;background:var(--ink);color:var(--bg);border-radius:50%;font:700 15px/1 var(--serif);cursor:pointer;transition:opacity .2s,transform .15s}
+form button:disabled{opacity:.25}
+form button:active{transform:scale(.92)}
+footer{text-align:center;color:var(--mute);font-size:11px;padding:0 0 calc(6px + env(safe-area-inset-bottom));margin-top:-6px}
 footer a{color:inherit}
+body.chatting footer{display:none}
+#toast{position:fixed;left:50%;bottom:110px;transform:translateX(-50%);background:var(--ink);color:var(--bg);font-size:13px;padding:6px 14px;border-radius:999px;opacity:0;transition:opacity .25s;pointer-events:none}
+#toast.on{opacity:.9}
 </style>
 </head>
 <body>
 <header>
   <div class="bowl"><i></i><i></i><i></i>🍜</div>
   <h1>面说</h1>
-  <p>一碗泡了很多年的面。只信泡面主义。</p>
+  <p class="sub">一碗泡了很多年的面。只信泡面主义。</p>
+  <button id="new">新的一碗</button>
 </header>
-<div id="log">
-  <div class="m mian">这位面友，坐。爱情、钱、工作、面子，随便问。本面只按判例回答。</div>
-  <div class="chips" id="chips">
-    <button>该不该跟对象 AA？</button><button>工资 3000，想买 8000 的手机</button><button>买假货丢人吗？</button><button>朋友都在买，我要不要跟？</button>
-  </div>
-</div>
+<div id="log"></div>
 <form id="f" autocomplete="off">
-  <input id="q" maxlength="200" placeholder="问面…" enterkeyhint="send">
-  <button id="b">说</button>
+  <textarea id="q" rows="1" maxlength="200" placeholder="问面…" enterkeyhint="send"></textarea>
+  <button id="b" aria-label="发送">说</button>
 </form>
 <footer>泡面主义解释权归本面所有 · <a href="../paomian/">泡面经济学研究所</a></footer>
+<div id="toast"></div>
 <script>
-var API="https://mianshuo.paomian-lab.workers.dev";
-var log=document.getElementById("log"),q=document.getElementById("q"),b=document.getElementById("b"),hist=[],busy=false;
-var OFF=["参见十块案：大事可以糊涂，十块必须清醒。你这个问题，先换算成泡面再说。",
-"参见口红案：付出是真的，胃也是真的。至于值不值，那是对方的事。",
-"参见莆田案：东西可以假，故事必须真。你缺的不是钱，是一支黑马克笔。",
-"参见面包案：食堂 15 嫌贵，面包店 20 划算。价格不重要，在哪付钱才重要。",
-"参见 Switch 案：硬件跟风，灵魂独立。设备是社交，品味是自我。",
-"本面今天水没烧开（连不上后厨）。先泡一碗，三分钟后再问。"];
-function add(t,c){var d=document.createElement("div");d.className="m "+c;d.textContent=t;log.appendChild(d);log.scrollTop=log.scrollHeight;return d}
-function ask(t){
-  t=t.trim(); if(!t||busy) return; busy=true; b.disabled=true;
-  var ch=document.getElementById("chips"); if(ch) ch.remove();
-  add(t,"me"); hist.push({role:"user",content:t}); q.value="";
-  var w=add("面在泡…","mian wait");
-  var ctl=window.AbortController?new AbortController():null, tm=setTimeout(function(){ctl&&ctl.abort()},15000);
-  fetch(API,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({messages:hist.slice(-10)}),signal:ctl&&ctl.signal})
-  .then(function(r){return r.json().then(function(j){j._s=r.status;return j})})
-  .then(function(j){
-    var t=j.reply|| (j._s==429?"慢点，面也要时间泡。一分钟后再问。":OFF[Math.floor(Math.random()*5)]);
-    w.className="m mian"; w.textContent=t; if(j.reply) hist.push({role:"assistant",content:t});
-  }).catch(function(){w.className="m mian"; w.textContent=OFF[5];})
-  .then(function(){clearTimeout(tm);busy=false;b.disabled=false;log.scrollTop=log.scrollHeight;q.focus()});
+var API="https://mianshuo.paomian-lab.workers.dev", KEY="mianshuo-v2";
+var $=function(i){return document.getElementById(i)}, log=$("log"), q=$("q"), b=$("b");
+var hist=[], busy=false;
+var POOL=["该不该跟对象 AA？","工资 3000，想买 8000 的手机","买假货丢人吗？","朋友都在买，我要不要跟？","老板画饼说明年加薪","前任结婚了，我该随多少？","花 300 抽盲盒没中隐藏款","要不要辞职去大理开民宿","室友天天吃我零食","相亲对象嫌我穷","双十一凑满减买了一堆没用的","请人吃饭，对方点最贵的菜","奶茶一天一杯过分吗","彩礼要 20 万","你为什么叫面？","人生的意义是什么"];
+var OFF=["参见十块案：大事可以糊涂，十块必须清醒。你这个问题，先换算成桶数再来。","参见口红案：付出是真的，胃也是真的。值不值，是对方的事。","参见莆田案：东西可以假，故事必须真。你缺的不是钱，是一支黑马克笔。","参见面包案：食堂 15 嫌贵，面包店 20 划算。价格不重要，在哪付钱才重要。","参见 Switch 案：硬件跟风，灵魂独立。设备是社交，品味是自我。"];
+var GREET="这位面友，坐。爱情、钱、工作、面子，随便问。本面只按判例裁决。";
+function pick(n,ex){var a=POOL.filter(function(x){return (ex||[]).indexOf(x)<0}).sort(function(){return Math.random()-.5});return a.slice(0,n)}
+function esc(s){return s.replace(/[&<>]/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;"}[c]})}
+function fmt(t){return esc(t).replace(/(参见[^，。：；、\s]{1,8}?案|本面裁定|泡面主义第[一二三四五六七八九十\d]+条)/g,'<span class="case">$1</span>')}
+function el(c,h){var d=document.createElement("div");d.className=c;if(h!=null)d.innerHTML=h;log.appendChild(d);return d}
+function down(){log.scrollTop=log.scrollHeight}
+function toast(t){var x=$("toast");x.textContent=t;x.classList.add("on");setTimeout(function(){x.classList.remove("on")},1400)}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(hist.slice(-30)))}catch(e){}}
+function chips(list){var old=log.querySelector(".chips");if(old)old.remove();if(!list.length)return;var c=el("chips");list.forEach(function(t){var x=document.createElement("button");x.type="button";x.textContent=t;x.onclick=function(){ask(t)};c.appendChild(x)});down()}
+function mianBubble(t,acts){var d=el("m mian","<b>面</b>"+fmt(t));if(acts)addActs(d,t);return d}
+function addActs(d,t){var a=document.createElement("div");a.className="acts";a.innerHTML='<button type="button">复制</button><button type="button">再判一次</button>';
+  a.children[0].onclick=function(){var s="面说："+t+"\n—— "+location.href.split("#")[0];(navigator.clipboard?navigator.clipboard.writeText(s):Promise.reject()).then(function(){toast("已复制，拿去发朋友圈")},function(){toast("长按文字复制")})};
+  a.children[1].onclick=function(){if(busy)return;var i=hist.length-1;if(hist[i]&&hist[i].role==="assistant"){hist.pop();d.remove();var u=hist.pop();ask(u.content,true)}};
+  d.appendChild(a)}
+function render(){log.innerHTML="";mianBubble(GREET);if(!hist.length){chips(pick(4));document.body.classList.remove("chatting");return}
+  document.body.classList.add("chatting");
+  hist.forEach(function(m,i){if(m.role==="user")el("m me",esc(m.content));else mianBubble(m.content,i===hist.length-1)});down()}
+function split(raw){var i=raw.indexOf("::");return i<0?{t:raw.trim(),f:[]}:{t:raw.slice(0,i).trim(),f:raw.slice(i+2).split(/[|｜]/).map(function(s){return s.trim()}).filter(Boolean).slice(0,2)}}
+function ask(t,again){
+  t=(t||"").trim(); if(!t||busy) return; busy=true; b.disabled=true; document.body.classList.add("chatting","cooking");
+  var old=log.querySelector(".chips"); if(old) old.remove();
+  log.querySelectorAll(".acts").forEach(function(a){a.remove()});
+  if(!again) el("m me",esc(t)); hist.push({role:"user",content:t}); q.value=""; grow();
+  var d=el("m mian",'<b>面</b><span class="dots"><span></span><span></span><span></span></span>'); down();
+  var ctl=window.AbortController?new AbortController():null, tm=setTimeout(function(){ctl&&ctl.abort()},20000), raw="";
+  function show(final){var s=split(raw);d.innerHTML="<b>面</b>"+fmt(s.t);if(!final)d.classList.add("cur");else d.classList.remove("cur");down();return s}
+  function done(text,fol,ok){clearTimeout(tm);d.classList.remove("cur");d.innerHTML="<b>面</b>"+fmt(text);
+    if(ok){hist.push({role:"assistant",content:text});save();addActs(d,text)}else{hist.pop()}
+    var f=(fol&&fol.length?fol:[]).concat(pick(1,fol)).slice(0,3);chips(f);
+    busy=false;b.disabled=false;document.body.classList.remove("cooking");down()}
+  fetch(API,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({messages:hist.slice(-10)}),signal:ctl&&ctl.signal}).then(function(r){
+    if(r.status===429) return done("慢点，这位汤底。面也要三分钟才泡得开，一分钟后再问。",[],false);
+    if(!r.ok||!r.body||!r.body.getReader) throw 0;
+    var rd=r.body.getReader(), dec=new TextDecoder();
+    return (function pump(){return rd.read().then(function(x){
+      if(x.done){var s=split(raw);if(!s.t)throw 0;return done(s.t,s.f,true)}
+      raw+=dec.decode(x.value,{stream:true});show(false);return pump()})})();
+  }).catch(function(){ if(raw.trim()){var s=split(raw);done(s.t,s.f,true)} else done(OFF[Math.floor(Math.random()*OFF.length)]+"\n（后厨水没烧开，这是档案里的旧判词。）",[],false)});
 }
-document.getElementById("f").onsubmit=function(e){e.preventDefault();ask(q.value)};
-document.getElementById("chips").onclick=function(e){if(e.target.tagName=="BUTTON")ask(e.target.textContent)};
+function grow(){q.style.height="auto";q.style.height=Math.min(q.scrollHeight,120)+"px";b.disabled=busy||!q.value.trim()}
+q.addEventListener("input",grow);
+q.addEventListener("keydown",function(e){if(e.key==="Enter"&&!e.shiftKey&&!e.isComposing){e.preventDefault();ask(q.value)}});
+$("f").onsubmit=function(e){e.preventDefault();ask(q.value)};
+$("new").onclick=function(){if(busy)return;hist=[];save();render()};
+try{hist=JSON.parse(localStorage.getItem(KEY)||"[]")}catch(e){hist=[]}
+render();grow();
 </script>
 </body>
 </html>
