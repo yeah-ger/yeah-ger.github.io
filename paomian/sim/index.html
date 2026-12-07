@@ -226,7 +226,7 @@ function title(){
   app.appendChild($('<div class="title"><div class="bowl">🍜</div><h1>泡面生存模拟器</h1><p>200 块 · 7 天 · 5 包泡面 · 1 个对象 · 1 个室友</p></div>'));
   var c=$('<div class="card"><div class="tag"><span>怎么玩</span></div><div class="story" style="min-height:0"><p>你是泡面，住 217。生活费七天后才到。每天早、中、晚各做一个选择，点一下就行。</p></div>'+
   '<div class="how"><div><b>🍜 饱</b>归零会饿晕</div><div><b>😎 面子</b>归零会社死</div><div><b>💗 她</b>太低会出事</div><div><b>🤝 兄弟</b>217 的人缘</div></div><div class="story" style="min-height:0;font-size:14px"><p>每个场景都能「掏东西」或「喊人」。人和东西各有脾气，凑在一起会起化学反应。试试把莆田鞋给不同的人看。</p></div>'+
-  '<div class="story" style="min-height:0;font-size:14px;color:var(--mute)"><p>你撒的谎、借出去的面、少算的五毛钱，过几天都会回来找你。粉框是隐藏选项，关系够好才会出现。13 个结局，每个还有她和 217 的后续。</p></div>'+
+  '<div class="story" style="min-height:0;font-size:14px;color:var(--mute)"><p>你撒的谎、借出去的面、少算的五毛钱，过几天都会回来找你。粉框是隐藏选项，关系够好才会出现。14 个结局，每个还有她和 217 的后续。</p></div>'+
   '<div class="choices">'+(saved?'<button class="btn pri" id="cont">继续 · 第 '+saved.day+' 天'+["早上","中午","晚上"][saved.slot]+'</button><button class="btn" id="go">重新开始</button>':'<button class="btn pri" id="go">开始挨饿</button>')+'</div>'+
   (g.length?'<div class="tag" style="margin-top:20px"><span>已解锁结局 '+g.length+' / '+S.endings.length+'</span><span>化学图鉴 '+dex().length+' / '+S.react.length+'</span></div><div class="coll">'+coll(g)+'</div>':'')+'</div>');
   app.appendChild(c);
