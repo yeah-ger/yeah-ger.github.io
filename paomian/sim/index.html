@@ -53,7 +53,8 @@ body{min-height:100dvh;display:flex;justify-content:center;padding:max(10px,env(
 .choices button .cost span{background:#f1e5cf;border-radius:8px;padding:1px 7px}
 .choices button .cost span.c{background:#f5d8cf;color:#9b2c1a}
 .choices button:active,.btn:active{transform:translateY(3px);box-shadow:0 0 0 var(--ink)}
-@media (hover:hover){.choices button:hover{background:#fff7e8}}
+@media (hover:hover){.choices button:not(.btn):not(:disabled):hover{background:#fff7e8}}
+.choices .btn.pri,.btn.pri{background:var(--ink);color:var(--paper)}
 .choices button:disabled{opacity:.4;cursor:not-allowed;box-shadow:none}
 .choices button.special{border-color:var(--pink);box-shadow:0 3px 0 var(--pink)}
 .btn{justify-content:center;font-weight:600}
@@ -87,8 +88,8 @@ body{min-height:100dvh;display:flex;justify-content:center;padding:max(10px,env(
 .how{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:12px 0 4px;font-size:14px}
 .how div{background:#fff;border-radius:12px;padding:8px 10px;border:1px solid var(--line)}
 .how b{display:block;font-size:13px}
-.toast{position:fixed;left:50%;top:max(110px,calc(env(safe-area-inset-top) + 110px));transform:translate(-50%,-8px);background:var(--ink);color:var(--paper);padding:8px 16px;border-radius:99px;font-size:14px;opacity:0;transition:all .3s;pointer-events:none;z-index:9;white-space:nowrap}
-.toast.on{opacity:1;transform:translate(-50%,0)}
+.toast{position:fixed;left:50%;top:max(110px,calc(env(safe-area-inset-top) + 110px));transform:translate(-50%,-8px);background:var(--ink);color:var(--paper);padding:8px 16px;border-radius:99px;font-size:14px;opacity:0;visibility:hidden;transition:all .3s;pointer-events:none;z-index:9;white-space:nowrap}
+.toast.on{visibility:visible;opacity:1;transform:translate(-50%,0)}
 @media (min-width:700px){.card{padding:30px 32px}.txt{font-size:18px}.title h1{font-size:44px}}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
@@ -96,18 +97,18 @@ body{min-height:100dvh;display:flex;justify-content:center;padding:max(10px,env(
 <body>
 <div class="app" id="app"></div>
 <div class="toast" id="toast"></div>
-<script src="engine.js"></script>
-<script src="story.js"></script>
+<script src="engine.js?v=2.1"></script>
+<script src="story.js?v=2.1"></script>
 <script>
 (function(){
-var S=window.STORY,E=window.ENGINE,app=document.getElementById("app"),st=null,typing=null,KEY="pm-sim-v2",GOT="pm-sim-end2";
+var S=window.STORY,E=window.ENGINE;if((!S||!S.epilogue||!E||!E.epilogue)&&location.search.indexOf("r=")<0){location.replace(location.pathname+"?r="+Date.now());return}var app=document.getElementById("app"),st=null,typing=null,KEY="pm-sim-v2",GOT="pm-sim-end2";
 var N={m:"元",h:"饱",f:"面子",n:"泡面",egg:"鸡蛋",love:"她",bro:"老大"};
 function $(h){var d=document.createElement("div");d.innerHTML=h.trim();return d.firstElementChild}
 function esc(s){return String(s).replace(/[&<>"]/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]})}
 function got(){try{return JSON.parse(localStorage.getItem(GOT)||"[]")}catch(e){return[]}}
 function save(){try{st?localStorage.setItem(KEY,JSON.stringify(st)):localStorage.removeItem(KEY)}catch(e){}}
 function load(){try{return JSON.parse(localStorage.getItem(KEY)||"null")}catch(e){return null}}
-var tt;function toast(t){var el=document.getElementById("toast");el.textContent=t;el.classList.add("on");clearTimeout(tt);tt=setTimeout(function(){el.classList.remove("on")},1800)}
+var tt;function toast(t){var el=document.getElementById("toast");el.textContent=t;el.classList.add("on");clearTimeout(tt);tt=setTimeout(function(){el.classList.remove("on");setTimeout(function(){if(!el.classList.contains("on"))el.textContent=""},350)},1800)}
 function coll(g){return S.endings.map(function(e){var k=g.indexOf(e.id)>=0;return'<span class="'+(k?"got":"")+'">'+(k?esc(e.name):"？？？")+'</span>'}).join("")}
 function clear(){app.innerHTML=""}
 
@@ -191,7 +192,7 @@ function play(){
       var fx=c.querySelector(".fx");
       res.out.forEach(function(x,i){var v=x[1];fx.appendChild($('<span class="'+(v>0?"up":"dn")+'" style="animation-delay:'+(i*70)+'ms">'+N[x[0]]+" "+(v>0?"+":"")+v+'</span>'))});
       var b=$('<button class="btn pri">继续</button>');
-      b.onclick=function(){var end=E.advance(S,st);if(end)finish(end);else play()};
+      b.onclick=function(){if(b.dataset.go)return;b.dataset.go=1;var end=E.advance(S,st);try{if(end)finish(end);else play()}catch(err){toast("出错了，已存档，刷新可继续");console.error(err)}};
       c.querySelector(".choices").appendChild(b);
     });
   });
