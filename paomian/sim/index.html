@@ -102,6 +102,20 @@ body.hungry::after{opacity:1;animation:vig 1.6s ease-in-out infinite}
 .dice{display:inline-flex;align-items:center;gap:6px;font-size:12px;color:var(--mute);margin-bottom:8px;animation:pop .3s}
 .dice b{display:inline-block;animation:roll .6s}
 @keyframes roll{0%{transform:rotate(0)}100%{transform:rotate(720deg)}}
+.acts{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}
+.acts button{appearance:none;border:1.5px dashed var(--ink);background:transparent;color:var(--ink);border-radius:14px;padding:10px;font:inherit;font-size:15px;cursor:pointer;min-height:46px}
+.acts button:active{transform:translateY(2px)}
+.sheet{display:flex;flex-direction:column;gap:8px;margin-top:14px;animation:rise .3s}
+.sheet .hd{font-size:13px;color:var(--mute);display:flex;justify-content:space-between;align-items:center}
+.sheet .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:8px}
+.sheet .grid button{appearance:none;border:1.5px solid var(--ink);background:#fff;border-radius:12px;padding:8px 10px;font:inherit;font-size:14px;text-align:left;cursor:pointer;box-shadow:0 3px 0 var(--ink);line-height:1.35}
+.sheet .grid button:active{transform:translateY(3px);box-shadow:none}
+.sheet .grid button small{display:block;color:var(--mute);font-size:11px}
+.sheet .grid button i{font-style:normal;float:right;font-size:11px;color:var(--pink)}
+.sheet .back{appearance:none;background:none;border:0;color:var(--mute);font:inherit;font-size:13px;cursor:pointer;padding:4px}
+.chem{display:inline-flex;align-items:center;gap:6px;font-size:13px;padding:4px 10px;border-radius:99px;background:#e9f3ff;color:#245a9a;margin-bottom:10px;animation:pop .4s}
+.chem.new{background:linear-gradient(90deg,#ffe7a3,#ffd1dc);color:#7a3b00;font-weight:700;animation:pop .4s,glowC 1.6s 2}
+@keyframes glowC{50%{box-shadow:0 0 0 6px rgba(231,169,59,.25)}}
 /* lock screen */
 .lock{background:linear-gradient(180deg,#2c3e63,#1a2238 60%,#121827);color:#fff;border-radius:28px;padding:26px 16px 18px;text-align:center;box-shadow:0 30px 60px -24px #000;animation:rise .5s;cursor:pointer;position:relative;overflow:hidden}
 .lock.am{background:linear-gradient(180deg,#f0a868,#b8637a 55%,#3d3358)}
@@ -169,20 +183,22 @@ body.hungry::after{opacity:1;animation:vig 1.6s ease-in-out infinite}
 <div class="app" id="app"></div>
 <div class="banner" id="banner"><div class="ic">支</div><div class="tx"><b></b><span></span></div><div class="amt"></div></div>
 <div class="toast" id="toast"></div>
-<script src="engine.js?v=4.0"></script>
-<script src="story.js?v=4.0"></script>
+<script src="engine.js?v=5.0"></script>
+<script src="story.js?v=5.0"></script>
 <script>
 (function(){
 var S=window.STORY,E=window.ENGINE;
 if((!S||!S.epilogue||!E||!E.epilogue)&&location.search.indexOf("r=")<0){location.replace(location.pathname+"?r="+Date.now());return}
-var app=document.getElementById("app"),st=null,KEY="pm-sim-v3",GOT="pm-sim-end2",SND="pm-sim-snd",skipAll=null,prev=null;
+var app=document.getElementById("app"),st=null,KEY="pm-sim-v4",DEX="pm-sim-dex",GOT="pm-sim-end2",SND="pm-sim-snd",skipAll=null,prev=null;
 var N={m:"钱",h:"饱",f:"面子",n:"泡面",egg:"鸡蛋",love:"她",bro:"兄弟"};
 var WEEK=["周一","周二","周三","周四","周五","周六","周日"];
-var AV={"她":["#e0607e","她"],"叶哥":["#4f7fb8","叶"],"cod":["#2f3a2f","C"],"叼毛":["#d9822b","叼"],"恋物":["#a466c9","恋"],"羊驼":["#c8a77a","驼"],"郭子":["#5d8f6a","郭"],"天子":["#c9a227","天"],"刚毅":["#7a4a3a","刚"],"红头":["#d8443a","红"],"教主":["#444","教"],"文泽":["#3f7fa0","文"],"妈":["#b5654a","妈"],"学姐":["#9a6fc0","姐"],"学委":["#4fa3a5","委"],"群主":["#777","群"],"辅导员":["#555","导"]};
+var AV={"她":["#e0607e","她"],"叶哥":["#4f7fb8","叶"],"矮哲":["#2f3a2f","哲"],"阿天":["#c9a227","天"],"叼毛":["#d9822b","叼"],"恋物":["#a466c9","恋"],"羊驼":["#c8a77a","驼"],"郭子":["#5d8f6a","郭"],"刚毅":["#7a4a3a","刚"],"红头":["#d8443a","红"],"教主":["#444","教"],"文泽":["#3f7fa0","文"],"妈":["#b5654a","妈"],"学姐":["#9a6fc0","姐"],"学委":["#4fa3a5","委"],"群主":["#777","群"],"辅导员":["#555","导"]};
 function $(h){var d=document.createElement("div");d.innerHTML=h.trim();return d.firstElementChild}
 function esc(s){return String(s).replace(/[&<>"]/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]})}
 function r2(v){return Math.round(v*100)/100}
 function yuan(v){return (v<0?"-":"")+"¥"+Math.abs(v).toFixed(2)}
+function dex(){try{return JSON.parse(localStorage.getItem(DEX)||"[]")}catch(e){return[]}}
+function lab(k){if(N[k])return N[k];if(k.indexOf("r_")===0)return k.slice(2);var it=(S.items||[]).filter(function(x){return x.id===k})[0];return it?it.icon+" "+it.name:k}
 function got(){try{return JSON.parse(localStorage.getItem(GOT)||"[]")}catch(e){return[]}}
 function save(){try{st?localStorage.setItem(KEY,JSON.stringify(st)):localStorage.removeItem(KEY)}catch(e){}}
 function load(){try{return JSON.parse(localStorage.getItem(KEY)||"null")}catch(e){return null}}
@@ -209,10 +225,10 @@ function title(){
   var g=got(),saved=load();
   app.appendChild($('<div class="title"><div class="bowl">🍜</div><h1>泡面生存模拟器</h1><p>200 块 · 7 天 · 5 包泡面 · 1 个对象 · 1 个室友</p></div>'));
   var c=$('<div class="card"><div class="tag"><span>怎么玩</span></div><div class="story" style="min-height:0"><p>你是泡面，住 217。生活费七天后才到。每天早、中、晚各做一个选择，点一下就行。</p></div>'+
-  '<div class="how"><div><b>🍜 饱</b>归零会饿晕</div><div><b>😎 面子</b>归零会社死</div><div><b>💗 她</b>太低会出事</div><div><b>🤝 兄弟</b>217 的人缘</div></div>'+
+  '<div class="how"><div><b>🍜 饱</b>归零会饿晕</div><div><b>😎 面子</b>归零会社死</div><div><b>💗 她</b>太低会出事</div><div><b>🤝 兄弟</b>217 的人缘</div></div><div class="story" style="min-height:0;font-size:14px"><p>每个场景都能「掏东西」或「喊人」。人和东西各有脾气，凑在一起会起化学反应。试试把莆田鞋给不同的人看。</p></div>'+
   '<div class="story" style="min-height:0;font-size:14px;color:var(--mute)"><p>你撒的谎、借出去的面、少算的五毛钱，过几天都会回来找你。粉框是隐藏选项，关系够好才会出现。13 个结局，每个还有她和 217 的后续。</p></div>'+
   '<div class="choices">'+(saved?'<button class="btn pri" id="cont">继续 · 第 '+saved.day+' 天'+["早上","中午","晚上"][saved.slot]+'</button><button class="btn" id="go">重新开始</button>':'<button class="btn pri" id="go">开始挨饿</button>')+'</div>'+
-  (g.length?'<div class="tag" style="margin-top:20px"><span>已解锁结局 '+g.length+' / '+S.endings.length+'</span></div><div class="coll">'+coll(g)+'</div>':'')+'</div>');
+  (g.length?'<div class="tag" style="margin-top:20px"><span>已解锁结局 '+g.length+' / '+S.endings.length+'</span><span>化学图鉴 '+dex().length+' / '+S.react.length+'</span></div><div class="coll">'+coll(g)+'</div>':'')+'</div>');
   app.appendChild(c);
   app.appendChild($('<div class="foot">本游戏纯属虚构，如有雷同，那就是 217。<br><a href="../">← 回泡面经济学研究所</a></div>'));
   c.querySelector("#go").onclick=function(e){sfx.tap();ripple(this,e);setTimeout(start,120)};
@@ -228,7 +244,7 @@ function snap(){return{m:st.m,h:st.h,f:st.f,n:st.n,love:st.love,bro:st.bro}}
 var hud=null,shownM=200;
 function buildHud(){
   app.innerHTML="";
-  hud=$('<div class="hud"><div class="hrow"><div class="day"></div><div class="money"></div><div class="inv"><span data-k="n">🍜<b class="nv"></b></span><span data-k="egg">🥚<b class="ev"></b></span><button class="snd" aria-label="声音"></button></div></div><div class="bars">'+
+  hud=$('<div class="hud"><div class="hrow"><div class="day"></div><div class="money"></div><div class="inv"><span data-k="n">🍜<b class="nv"></b></span><span data-k="egg">🥚<b class="ev"></b></span><span data-k="bag">🎒<b class="bv"></b></span><button class="snd" aria-label="声音"></button></div></div><div class="bars">'+
   ['h:饱:','f:面子:','love:她:love','bro:兄弟:bro'].map(function(x){x=x.split(":");return'<div data-k="'+x[0]+'"><em>'+x[1]+'</em><span class="bar '+x[2]+'"><s></s><i></i></span><b></b></div>'}).join("")+
   '</div><div class="hfoot"><div class="track">'+'<i></i>'.repeat(7)+'</div><div class="chips"></div></div></div>');
   app.appendChild(hud);shownM=st.m;
@@ -246,7 +262,7 @@ function floatAt(k,d){var host=hud.querySelector('[data-k="'+k+'"]');if(!host)re
 function updHud(silent){
   hud.querySelector(".day").innerHTML="D"+Math.min(st.day,7)+"<small>"+WEEK[Math.min(st.day,7)-1]+" · "+["早上","中午","晚上"][st.slot]+"</small>";
   countM(st.m);
-  hud.querySelector(".nv").textContent=st.n;hud.querySelector(".ev").textContent=st.egg;
+  hud.querySelector(".nv").textContent=st.n;hud.querySelector(".ev").textContent=st.egg;hud.querySelector(".bv").textContent=E.inventory(S,st).filter(function(x){return x.id.indexOf("i_")===0}).reduce(function(a,x){return a+x.n},0);
   ["h","f","love","bro"].forEach(function(k){var d=hud.querySelector('.bars [data-k="'+k+'"]');d.querySelector("i").style.width=st[k]+"%";d.querySelector("s").style.width=st[k]+"%";d.querySelector("b").textContent=Math.round(st[k]);d.querySelector(".bar").classList.toggle("low",st[k]<25)});
   [].forEach.call(hud.querySelectorAll(".track i"),function(t,i){var p=i+1<st.day?100:i+1===st.day?Math.round((st.slot+1)/3*100):0;t.style.setProperty("--p",p+"%")});
   var ch=[];
@@ -350,11 +366,36 @@ function showScene(sc,onPick){
         b.onclick=function(e){if(box.dataset.done||Date.now()-shownAt<400)return;box.dataset.done=1;sfx.tap();ripple(b,e);b.classList.add("picked");box.classList.add("chosen");setTimeout(function(){onPick(ch)},reduce?0:260)};
         box.appendChild(b);
       });
+      if(st&&sc.ev&&sc.who)actions(c,box,sc,onPick,function(){return shownAt});
     });
     return c;
   });
 }
 
+/* ---------- 掏东西 / 喊人 ---------- */
+function actions(c,box,sc,onPick,sa){
+  var row=$('<div class="acts"><button>🎒 掏东西</button><button>📣 喊人</button></div>');c.appendChild(row);
+  var sheet=null;
+  function close(){if(sheet)sheet.remove();sheet=null;box.hidden=false;row.hidden=false}
+  function open(title,list,cb){
+    sfx.tap();box.hidden=true;row.hidden=true;if(sheet)sheet.remove();
+    sheet=$('<div class="sheet"><div class="hd"><span>'+esc(title)+'</span><button class="back">返回</button></div><div class="grid"></div></div>');
+    sheet.querySelector(".back").onclick=function(){sfx.tap();close()};
+    var g=sheet.querySelector(".grid");
+    list.forEach(function(x){var b=$('<button>'+x.html+'</button>');b.onclick=function(){if(box.dataset.done||Date.now()-sa()<400)return;cb(x)};g.appendChild(b)});
+    c.appendChild(sheet);
+  }
+  function fire(item,call){box.dataset.done=1;sfx.tap();if(sheet)[].forEach.call(sheet.querySelectorAll("button"),function(b){b.disabled=true});setTimeout(function(){onPick({_act:1,item:item,call:call})},180)}
+  function itemsList(){return E.inventory(S,st).map(function(it){return{id:it.id,html:it.icon+" "+esc(it.name)+(it.n>1?' ×'+it.n:'')}})}
+  row.children[0].onclick=function(){var l=itemsList();if(!l.length){toast("兜里比脸还干净");return}open("掏出什么？在场："+(sc.who.length?sc.who.join("、"):"只有你"),l,function(x){fire(x.id,null)})};
+  row.children[1].onclick=function(){
+    var ppl=E.callable(S,st).map(function(p){var r=Math.round(st["r_"+p.id]||0);return{id:p.id,html:esc(p.id)+'<i>♥'+r+'</i><small>'+p.dorm+' · '+esc(p.d)+'</small>'}});
+    open("喊谁？",ppl,function(p){
+      var l=[{id:null,html:"就喊他过来<small>看看他会干嘛</small>"}].concat(itemsList());
+      open("让"+p.id+"看看什么？",l,function(x){fire(x.id,p.id)});
+    });
+  };
+}
 /* ---------- 锁屏 ---------- */
 var WEATHER=["晴 12°C · 适合出门花钱","小雨 8°C · 适合在宿舍泡面","阴 10°C · 和你的余额一样","大风 6°C · 钱包也被吹空了","多云 11°C · 心情也多云","雾 9°C · 看不清未来"];
 var NTF=[
@@ -409,23 +450,27 @@ function play(){
   save();updHud(true);
   var sc=E.scene(S,st);
   showScene(sc,function(ch){
-    var res=E.choose(S,st,sc,ch),bad=0;
+    var res=ch._act?E.act(S,st,sc,ch.item,ch.call):E.choose(S,st,sc,ch),bad=0;
+    if(ch._act)ch={t:res.label};
+    if(res.chem&&res.chem.isNew){var dx=dex();if(dx.indexOf(res.chem.id)<0){dx.push(res.chem.id);try{localStorage.setItem(DEX,JSON.stringify(dx))}catch(_){}res.chem.dexNew=1}}
     res.out.forEach(function(x){
       var k=x[0],v=x[1];
       if(k==="m"){if(v<0){st.led.sp=r2(st.led.sp-v);banner("支","支付宝 · 支付成功",(ch.t||"").replace(/[「」（）]/g,"").slice(0,16),yuan(v),"#1677ff");sfx.pay()}else{st.led.ea=r2(st.led.ea+v);banner("¥","收款到账",(ch.t||"").replace(/[「」（）]/g,"").slice(0,16),"+"+yuan(v),"#07c160");sfx.coin()}}
-      else{if(k==="n"&&v<0)st.led.ate+=-v;floatAt(k,v);if(v<=-8&&k!=="n"&&k!=="egg")bad++}
+      else if(k.indexOf("i_")===0){if(v>0)toast("🎒 获得："+lab(k))}
+      else{if(k==="n"&&v<0)st.led.ate+=-v;floatAt(k,v);if(v<=-8&&k!=="n"&&k!=="egg"&&k.indexOf("r_")<0)bad++}
     });
     updHud();
+    if(res.chem&&res.chem.dexNew){setTimeout(function(){sfx.good();toast("🧪 化学图鉴 +1："+res.chem.name)},600)}
     if(bad){hud.classList.remove("shake");void hud.offsetWidth;hud.classList.add("shake");sfx.bad()}
     else if(res.out.some(function(x){return x[1]>=8&&x[0]!=="m"&&x[0]!=="h"}))sfx.good();
     var dice=ch.p?'<div class="dice"><b>🎲</b>'+(res.text===(ch.p.win.r)?"运气不错":"手气一般")+'</div>':"";
     swap(function(){
-      var c=$('<div class="card"><div class="tag"><span>'+esc(sc.tag)+' · 结果</span><span class="skip">点空白处跳过</span></div>'+dice+'<div class="story"></div><div class="fx"></div><div class="choices"></div></div>');
+      var c=$('<div class="card"><div class="tag"><span>'+esc(sc.tag)+' · 结果</span><span class="skip">点空白处跳过</span></div>'+dice+(res.chem?'<div class="chem'+(res.chem.dexNew?' new':'')+'">🧪 '+(res.chem.dexNew?'新化学反应：':'化学反应：')+esc(res.chem.name)+'</div>':'')+'<div class="story"></div><div class="fx"></div><div class="choices"></div></div>');
       c.onclick=function(e){if(!e.target.closest("button")&&skipAll)skipAll()};
       render(c.querySelector(".story"),res.text,function(){
         c.querySelector(".skip").textContent="";
         var fx=c.querySelector(".fx");
-        res.out.forEach(function(x,i){var v=x[1];fx.appendChild($('<span class="'+(v>0?"up":"dn")+'" style="animation-delay:'+(i*80)+'ms">'+N[x[0]]+" "+(v>0?"+":"")+(x[0]==="m"?r2(v):v)+'</span>'))});
+        res.out.forEach(function(x,i){var v=x[1];fx.appendChild($('<span class="'+(v>0?"up":"dn")+'" style="animation-delay:'+(i*80)+'ms">'+esc(lab(x[0]))+" "+(v>0?"+":"")+(x[0]==="m"?r2(v):v)+'</span>'))});
         var b=$('<button class="btn pri">继续</button>'),bt=Date.now();
         b.onclick=function(e){if(b.dataset.go||Date.now()-bt<400)return;b.dataset.go=1;sfx.tap();ripple(b,e);
           var wasNight=st.slot===2,end=E.advance(S,st);
@@ -447,7 +492,7 @@ function finish(id){
   swap(function(){
     var c=$('<div class="card"><div class="tag"><span>'+(e.death?"游戏结束":"第 7 天 · 结局")+'</span><span>'+g.length+' / '+S.endings.length+'</span></div><h1>'+esc(e.name)+'</h1><div class="story"></div><div class="rest" hidden>'+
      '<div class="epi">'+epi.map(function(t){return'<p>'+esc(t)+'</p>'}).join("")+'</div><div class="mirror">'+esc(e.mirror)+'</div>'+
-     '<div class="final"><div><b>D'+Math.min(st.day,7)+'</b>存活</div><div><b>¥'+Math.round(st.m)+'</b>剩余</div><div><b>'+Math.round(st.h)+'</b>饱</div><div><b>'+Math.round(st.love)+'</b>她</div><div><b>'+Math.round(st.bro)+'</b>兄弟</div></div>'+
+     '<div class="final"><div><b>D'+Math.min(st.day,7)+'</b>存活</div><div><b>¥'+Math.round(st.m)+'</b>剩余</div><div><b>'+Math.round(st.h)+'</b>饱</div><div><b>'+Math.round(st.love)+'</b>她</div><div><b>'+Math.round(st.bro)+'</b>兄弟</div></div><div class="tag"><span>本局化学反应 '+(st.chem||0)+' 次</span><span>图鉴 '+dex().length+' / '+S.react.length+'</span></div>'+
      (st.log.length?'<details class="diary"><summary>本周日记（'+st.log.length+' 件大事）</summary><ol>'+st.log.map(function(l){return'<li><b>D'+l.day+(["早","午","晚"][l.slot])+'</b>'+esc(l.t)+'</li>'}).join("")+'</ol></details>':'')+
      '<div class="coll">'+coll(g,isNew?id:"")+'</div><div class="row"><button class="btn pri" id="again">再活一次</button><button class="btn" id="share">复制战绩</button></div></div></div>');
     c.onclick=function(ev){if(!ev.target.closest("button,summary")&&skipAll)skipAll()};
