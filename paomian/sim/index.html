@@ -76,7 +76,7 @@ body.hungry::after{opacity:1;animation:vig 1.6s ease-in-out infinite}
 .msg.typing .bb{color:#aaa;letter-spacing:2px}
 .sys{text-align:center;font-size:11px;color:#999;animation:pop .28s}
 @keyframes pop{from{transform:scale(.7);opacity:0}}
-.skip{font-size:11px;color:var(--mute);opacity:.7}
+.skip{font-size:11px;color:#6b5843}
 .choices{display:flex;flex-direction:column;gap:10px;margin-top:16px}
 .choices button,.btn{appearance:none;border:1.5px solid var(--ink);background:#fff;color:var(--ink);border-radius:14px;padding:12px 14px;font:inherit;font-size:16px;text-align:left;cursor:pointer;min-height:52px;display:flex;align-items:center;gap:10px;box-shadow:0 4px 0 var(--ink);position:relative;overflow:hidden;transition:transform .1s,box-shadow .1s,background .15s,opacity .2s}
 .choices button .l{flex:1;min-width:0}
@@ -169,8 +169,8 @@ body.hungry::after{opacity:1;animation:vig 1.6s ease-in-out infinite}
 <div class="app" id="app"></div>
 <div class="banner" id="banner"><div class="ic">支</div><div class="tx"><b></b><span></span></div><div class="amt"></div></div>
 <div class="toast" id="toast"></div>
-<script src="engine.js?v=3.0"></script>
-<script src="story.js?v=3.0"></script>
+<script src="engine.js?v=3.1"></script>
+<script src="story.js?v=3.1"></script>
 <script>
 (function(){
 var S=window.STORY,E=window.ENGINE;
@@ -390,14 +390,14 @@ function lockScreen(then){
 /* ---------- 今日小票 ---------- */
 var FOOT=["本小票不可报销","感谢光临你的人生","今日消费已超过 87% 的退休老人","请妥善保管，明天还要用","此票据仅证明你今天还活着","欢迎下次再穷"];
 function receipt(then){
-  var L=st.led,d0=L.d0,df=Math.round(st.f-d0.f),day=st.day;
+  var L=st.led,d0=L.d0,df=Math.round(st.f-d0.f),day=st.day-1;
   swap(function(){
     var c=$('<div class="receipt"><h3>今 日 小 票</h3><div class="c">泡面生活有限公司 · 第 '+day+' 天 · '+WEEK[day-1]+'</div><hr>'+
       '<div class="r"><span>支出</span><span>'+yuan(-L.sp)+'</span></div><div class="r"><span>收入</span><span>+'+yuan(L.ea)+'</span></div>'+
       '<div class="r"><span>泡面消耗</span><span>'+L.ate+' 包</span></div><div class="r"><span>面子变动</span><span>'+(df>0?"+":"")+df+'</span></div>'+
       '<div class="r"><span>她</span><span>'+(st.flags.single?"已离开":Math.round(st.love-d0.love)>=0?"+"+Math.round(st.love-d0.love):Math.round(st.love-d0.love))+'</span></div><hr>'+
       '<div class="r tot"><span>余额</span><span>'+yuan(st.m)+'</span></div><div class="r"><span>库存</span><span>泡面 '+st.n+' · 鸡蛋 '+st.egg+'</span></div>'+
-      '<div class="ft">'+pick(FOOT)+'<br>距离生活费到账还有 '+(7-day)+' 天</div><div class="choices"><button class="btn pri">睡觉</button></div></div>');
+      '<div class="ft">'+pick(FOOT)+'<br>距离生活费到账还有 '+(8-st.day)+' 天</div><div class="choices"><button class="btn pri">睡觉</button></div></div>');
     var b=c.querySelector("button"),t0=Date.now();
     b.onclick=function(e){if(Date.now()-t0<400||b.dataset.go)return;b.dataset.go=1;sfx.tap();ripple(b,e);then()};
     return c;
@@ -429,7 +429,7 @@ function play(){
         var b=$('<button class="btn pri">继续</button>'),bt=Date.now();
         b.onclick=function(e){if(b.dataset.go||Date.now()-bt<400)return;b.dataset.go=1;sfx.tap();ripple(b,e);
           var wasNight=st.slot===2,end=E.advance(S,st);
-          if(end)return setTimeout(function(){finish(end)},150);
+          if(end){updHud(true);return setTimeout(function(){finish(end)},150)}
           if(wasNight){save();receipt(function(){st.led={sp:0,ea:0,ate:0,d0:snap()};save();updHud(true);lockScreen(play)})}
           else play();
         };
