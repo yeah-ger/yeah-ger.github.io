@@ -28,7 +28,7 @@ function nextBeat(st, opt) {
   var led = F.ledger(st, ctx), tries = 0;
   function go(fix) {
     tries++;
-    return call({ mode: "sim", ledger: led, fix: fix }, 16000).then(function (d) {
+    return call({ mode: "sim", ledger: led, fix: fix }, tries ? 11000 : 14000).then(function (d) {
       if (!d || !d.beat) throw new Error(d && d.error || "no beat");
       var v = F.validate(st, d.beat, ctx);
       if (v.fatal) { if (tries < 2) return go(v.errs.join("；")); throw new Error("fatal: " + v.errs.join("；")); }
@@ -46,19 +46,28 @@ function act(st, ctx, item, person, opt) {
   var a = { 掏出: it ? { uid: it.uid, name: it.name, tags: it.tags } : null, 喊来: person || null };
   function check(r) {
     if (!r || !Array.isArray(r.blocks) || !Array.isArray(r.ops)) return ["格式不对"];
-    var e = F.checkOps(st, r.ops, who, F.shadow(st));
+    var e = [];
     var txt = r.blocks.map(function (b) { return (b.text || "") + (b.lines || []).map(function (l) { return l.text; }).join(""); }).join("");
     if (/——|仿佛|宛如/.test(txt)) e.push("用了破折号或仿佛");
+    if (it && !R.STACK[it.uid]) {
+      var f = r.item_to;
+      if (!f) e.push("缺少 item_to：" + it.name + " 最后在哪");
+      else if (f !== "me" && !R.PEOPLE[f] && ["lost", "used", "confiscated", "eaten"].indexOf(f) < 0) e.push("item_to 只能是 me、人名、lost、used、confiscated");
+      else { r.ops = r.ops.filter(function (o) { return !(typeof o[1] === "string" && o[1] === it.uid && ["give", "lose", "sell", "back"].indexOf(o[0]) >= 0); });
+        if (f !== "me") r.ops.push(R.PEOPLE[f] ? ["give", it.uid, f] : ["lose", it.uid, f]); }
+    }
+    e = e.concat(F.fateErrs(st, txt, r.ops));
+    e = e.concat(F.checkOps(st, r.ops, who.concat(r.item_to && R.PEOPLE[r.item_to] ? [r.item_to] : []), F.shadow(st)));
     return e;
   }
   if (opt && opt.offline) { var f = actFallback(st, who, it, person); f.who = who; return Promise.resolve(f); }
   var tries = 0;
   function go(fix) {
     tries++;
-    return call({ mode: "sim", ledger: led, act: a, fix: fix }, 15000).then(function (d) {
+    return call({ mode: "sim", ledger: led, act: a, fix: fix }, tries > 1 ? 9000 : 12000).then(function (d) {
       var r = d && d.beat, e = check(r);
       if (e.length) { if (tries < 2) return go(e.join("；")); throw new Error(e.join("；")); }
-      r.src = "ai"; r.who = who; return r;
+      r.src = "ai"; r.who = who.concat(r.item_to && R.PEOPLE[r.item_to] && who.indexOf(r.item_to) < 0 ? [r.item_to] : []); return r;
     });
   }
   return go(null).catch(function () { var r = actFallback(st, who, it, person); r.who = who; return r; });

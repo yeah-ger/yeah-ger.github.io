@@ -120,6 +120,22 @@ function mentionErrs(st, text, who) {
   }
   return e;
 }
+// 文字说东西被拿走、送人、没收、弄坏了，ops 里却没记账：穿帮
+var MOVEV = /拿走|抢走|收走|没收|借走|塞进|藏进|藏到|藏在|顺走|吞了|卖了|卖给|送给|递给|扔了|丢了|砸了|摔坏|拿去|抱走|揣走|收下|留下了|交给|给了/;
+function fateErrs(st, text, ops) {
+  var e = []; if (!MOVEV.test(text)) return e;
+  var touched = {}; (ops || []).forEach(function (o) { if (typeof o[1] === "string") touched[o[1]] = 1; });
+  for (var u in st.items) {
+    var it = st.items[u]; if (it.loc !== "me") continue;
+    var short = it.name.replace(/^旧 /, "");
+    if (text.indexOf(short) >= 0 && !touched[u]) {
+      // 只看提到这件东西的那几句
+      var hit = text.split(/[。！？\n]/).some(function (s) { return s.indexOf(short) >= 0 && MOVEV.test(s); });
+      if (hit) e.push("文字里" + it.name + "换了地方或坏了，但 ops 没写 give/lose/sell/break；要么补上，要么改文字让它留在泡面手里");
+    }
+  }
+  return e;
+}
 function blocksText(bs) { return (bs || []).map(function (b) { return (b.text || "") + (b.lines || []).map(function (l) { return l.text || ""; }).join(""); }).join("\n"); }
 var BAD = /——|仿佛|宛如|[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}]/u;
 // 校验整段剧本，返回 {beat, errs}；不合规的选项剔除
@@ -142,6 +158,7 @@ function validate(st, beat, ctx) {
       if (!o) { ce.push("没有结果"); return; }
       ce = ce.concat(checkOps(st, o.ops || [], who, shadow(st)));
       ce = ce.concat(mentionErrs(st, blocksText(o.blocks) + c.t, who));
+      ce = ce.concat(fateErrs(st, blocksText(o.blocks), o.ops));
     });
     if (ce.length) errs.push("选项「" + c.t + "」：" + ce.join("；")); else ok.push(c);
   });
@@ -214,6 +231,6 @@ function judge(st, final) {
 // 随时泡一包面（不占这一段），每段最多一次
 function canEat(st, k) { return st[k] > 0 && st.ateAt !== idx(st) + k; }
 function eatNow(st, k) { if (!canEat(st, k)) return null; st.ateAt = idx(st) + k; return apply(st, [["eat", k, 1]], []); }
-var API = { canEat: canEat, eatNow: eatNow, newGame: newGame, ledger: ledger, context: context, validate: validate, choose: choose, advance: advance, label: label, idx: idx, where: where, itemName: itemName, apply: apply, checkOps: checkOps, shadow: shadow, rng: rng, R: R };
+var API = { fateErrs: fateErrs, blocksText: blocksText, canEat: canEat, eatNow: eatNow, newGame: newGame, ledger: ledger, context: context, validate: validate, choose: choose, advance: advance, label: label, idx: idx, where: where, itemName: itemName, apply: apply, checkOps: checkOps, shadow: shadow, rng: rng, R: R };
 if (typeof module !== "undefined") module.exports = API; else root.REF = API;
 })(this);

@@ -190,12 +190,12 @@ body.hungry::after{opacity:1;animation:vig 1.6s ease-in-out infinite}
 <div class="app" id="app"></div>
 <div class="banner" id="banner"><div class="ic">支</div><div class="tx"><b></b><span></span></div><div class="amt"></div></div>
 <div class="toast" id="toast"></div>
-<script src="../story.js?v=7.0"></script>
-<script src="../chem.js?v=7.0"></script>
-<script src="../ext.js?v=7.0"></script>
-<script src="rules.js?v=7.0"></script>
-<script src="referee.js?v=7.0"></script>
-<script src="director.js?v=7.0"></script>
+<script src="../story.js?v=7.1"></script>
+<script src="../chem.js?v=7.1"></script>
+<script src="../ext.js?v=7.1"></script>
+<script src="rules.js?v=7.1"></script>
+<script src="referee.js?v=7.1"></script>
+<script src="director.js?v=7.1"></script>
 <script>
 (function(){
 var S=window.STORY,F=window.REF,D=window.DIRECTOR,R=window.RULES;
@@ -325,8 +325,8 @@ function render(box,text,done){
 
 /* ---------- 卡片 ---------- */
 function swap(build){
-  var old=app.querySelector(".card,.lock,.receipt"),f=app.querySelector(".foot");if(f)f.remove();
-  function go(){if(old)old.remove();var c=build();app.appendChild(c);var y=hud?hud.getBoundingClientRect().bottom:0;if(window.scrollY>40)window.scrollTo({top:0,behavior:reduce?"auto":"smooth"});return c}
+  var all=app.querySelectorAll(".card,.lock,.receipt"),old=all[all.length-1],f=app.querySelector(".foot");if(f)f.remove();
+  function go(){[].forEach.call(app.querySelectorAll(".card,.lock,.receipt"),function(x){x.remove()});var c=build();app.appendChild(c);var y=hud?hud.getBoundingClientRect().bottom:0;if(window.scrollY>40)window.scrollTo({top:0,behavior:reduce?"auto":"smooth"});return c}
   if(old&&!reduce){old.classList.add("out");return new Promise(function(r){setTimeout(function(){r(go())},old.classList.contains("lock")?430:190)})}
   return Promise.resolve(go());
 }
