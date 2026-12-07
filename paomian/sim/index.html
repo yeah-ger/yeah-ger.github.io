@@ -97,8 +97,8 @@ body{min-height:100dvh;display:flex;justify-content:center;padding:max(10px,env(
 <body>
 <div class="app" id="app"></div>
 <div class="toast" id="toast"></div>
-<script src="engine.js?v=2.1"></script>
-<script src="story.js?v=2.1"></script>
+<script src="engine.js?v=2.2"></script>
+<script src="story.js?v=2.2"></script>
 <script>
 (function(){
 var S=window.STORY,E=window.ENGINE;if((!S||!S.epilogue||!E||!E.epilogue)&&location.search.indexOf("r=")<0){location.replace(location.pathname+"?r="+Date.now());return}var app=document.getElementById("app"),st=null,typing=null,KEY="pm-sim-v2",GOT="pm-sim-end2";
@@ -153,7 +153,7 @@ function type(el,text,done){
   function fin(){clearInterval(typing);typing=null;el.textContent=text;el.classList.remove("typing");el.parentNode.onclick=null;done&&done()}
   if(matchMedia("(prefers-reduced-motion: reduce)").matches)return fin();
   el.parentNode.onclick=function(e){if(!e.target.closest("button"))fin()};
-  typing=setInterval(function(){i+=2;el.textContent=text.slice(0,i);if(i>=text.length)fin()},20);
+  typing=setInterval(function(){i+=3;el.textContent=text.slice(0,i);if(i>=text.length)fin()},16);
 }
 function costTags(ch){
   var e=ch.e||{},nd=ch.need||{},a=[];
@@ -166,7 +166,9 @@ function show(sc,onPick){
   var c=card();
   c.innerHTML='<div class="tag">'+esc(sc.tag)+'</div>'+(sc.title?'<h1>'+esc(sc.title)+'</h1>':'')+'<div class="txt"></div><div class="choices"></div>';
   var box=c.querySelector(".choices");
+  var shownAt=Infinity;
   type(c.querySelector(".txt"),sc.text,function(){
+    shownAt=Date.now();
     sc.choices.forEach(function(ch,i){
       var why=st&&ch.e!==undefined?E.blocked(ch,st):"";
       var b=$('<button style="animation:rise .35s '+(i*60)+'ms backwards"><span class="l"></span></button>');
@@ -174,7 +176,7 @@ function show(sc,onPick){
       if(ch.if)b.classList.add("special");
       b.insertAdjacentHTML("beforeend",costTags(ch));
       if(why)b.disabled=true;
-      b.onclick=function(){if(box.dataset.done)return;box.dataset.done=1;onPick(ch)};
+      b.onclick=function(){if(box.dataset.done||Date.now()-shownAt<400)return;box.dataset.done=1;onPick(ch)};
       box.appendChild(b);
     });
   });
@@ -191,8 +193,8 @@ function play(){
     type(c.querySelector(".txt"),res.text,function(){
       var fx=c.querySelector(".fx");
       res.out.forEach(function(x,i){var v=x[1];fx.appendChild($('<span class="'+(v>0?"up":"dn")+'" style="animation-delay:'+(i*70)+'ms">'+N[x[0]]+" "+(v>0?"+":"")+v+'</span>'))});
-      var b=$('<button class="btn pri">继续</button>');
-      b.onclick=function(){if(b.dataset.go)return;b.dataset.go=1;var end=E.advance(S,st);try{if(end)finish(end);else play()}catch(err){toast("出错了，已存档，刷新可继续");console.error(err)}};
+      var b=$('<button class="btn pri">继续</button>'),bt=Date.now();
+      b.onclick=function(){if(b.dataset.go||Date.now()-bt<400)return;b.dataset.go=1;var end=E.advance(S,st);try{if(end)finish(end);else play()}catch(err){toast("出错了，已存档，刷新可继续");console.error(err)}};
       c.querySelector(".choices").appendChild(b);
     });
   });
@@ -217,6 +219,7 @@ function finish(id){
   });
   app.appendChild($('<div class="foot"><a href="../">← 回泡面经济学研究所</a></div>'));
 }
+window.addEventListener("error",function(){toast("卡了一下，已帮你回到存档");setTimeout(function(){var s=load();if(s){st=s;var h=app.querySelector(".hud");if(h)h.remove();prev={};hud();play()}else title()},600)});
 title();
 })();
 </script>
