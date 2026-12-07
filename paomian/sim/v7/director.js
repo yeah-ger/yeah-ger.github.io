@@ -43,7 +43,9 @@ function act(st, ctx, item, person, opt) {
   var who = ctx.who.slice(); if (person && who.indexOf(person) < 0) who.push(person);
   var it = item ? (R.STACK[item] ? { uid: item, name: R.STACK[item].name, tags: ["食物", "硬通货"] } : st.items[item]) : null;
   var led = F.ledger(st, { who: who, places: ctx.places, tension: "玩家动作" });
-  var a = { 掏出: it ? { uid: it.uid, name: it.name, tags: it.tags } : null, 喊来: person || null };
+  var kind = opt && opt.kind;
+  var a = { 动作: kind === "back" ? "泡面找" + person + "要回" + it.name + "（现在在" + person + "那）" : it && person ? "泡面掏出" + it.name + "给" + person + "看" : it ? "泡面自己用" + it.name : "泡面把" + person + "喊过来聊聊",
+    东西: it ? { uid: it.uid, name: it.name, tags: it.tags, 现在在: it.loc ? F.where(st, it) : "泡面手里" } : null, 人: person || null };
   function check(r) {
     if (!r || !Array.isArray(r.blocks) || !Array.isArray(r.ops)) return ["格式不对"];
     var e = [];
@@ -54,13 +56,13 @@ function act(st, ctx, item, person, opt) {
       if (!f) e.push("缺少 item_to：" + it.name + " 最后在哪");
       else if (f !== "me" && !R.PEOPLE[f] && ["lost", "used", "confiscated", "eaten"].indexOf(f) < 0) e.push("item_to 只能是 me、人名、lost、used、confiscated");
       else { r.ops = r.ops.filter(function (o) { return !(typeof o[1] === "string" && o[1] === it.uid && ["give", "lose", "sell", "back"].indexOf(o[0]) >= 0); });
-        if (f !== "me") r.ops.push(R.PEOPLE[f] ? ["give", it.uid, f] : ["lose", it.uid, f]); }
+        if (f !== it.loc) { if (it.loc !== "me") r.ops.push(["back", it.uid]); if (f !== "me") r.ops.push(R.PEOPLE[f] ? ["give", it.uid, f] : ["lose", it.uid, f]); } }
     }
     e = e.concat(F.fateErrs(st, txt, r.ops));
     e = e.concat(F.checkOps(st, r.ops, who.concat(r.item_to && R.PEOPLE[r.item_to] ? [r.item_to] : []), F.shadow(st)));
     return e;
   }
-  if (opt && opt.offline) { var f = actFallback(st, who, it, person); f.who = who; return Promise.resolve(f); }
+  if (opt && opt.offline) { var f = kind === "back" ? backFallback(st, it, person) : actFallback(st, who, it, person); f.who = who; return Promise.resolve(f); }
   var tries = 0;
   function go(fix) {
     tries++;
@@ -70,7 +72,7 @@ function act(st, ctx, item, person, opt) {
       r.src = "ai"; r.who = who.concat(r.item_to && R.PEOPLE[r.item_to] && who.indexOf(r.item_to) < 0 ? [r.item_to] : []); return r;
     });
   }
-  return go(null).catch(function () { var r = actFallback(st, who, it, person); r.who = who; return r; });
+  return go(null).catch(function () { var r = kind === "back" ? backFallback(st, it, person) : actFallback(st, who, it, person); r.who = who; return r; });
 }
 
 // ---------- 兜底：v6 预写剧情改写成 v7 剧本 ----------
@@ -133,6 +135,11 @@ function fallback(st, ctx) {
   return { title: "发呆", who: [], blocks: [{ k: "narr", text: "什么也没发生。你躺在床上，看着天花板上那块水渍，它越看越像一碗面。" }],
     choices: [{ t: "睡一会儿", outcome: { blocks: [{ k: "narr", text: "你睡着了。梦里也在算钱。" }], ops: [["stat", "h", 2]] } },
       { t: "刷手机", outcome: { blocks: [{ k: "narr", text: "你刷到一个视频：《大学生如何月入过万》。你点了收藏，然后又刷了一个小时。" }], ops: [["stat", "f", -1]] } }] };
+}
+function backFallback(st, it, p) {
+  var ok = F.rng(st) < (st.rel[p] >= 50 ? 0.8 : 0.5);
+  if (ok) return { name: "物归原主", blocks: [{ k: "narr", text: p + "愣了一下，从身后摸出" + it.name + "递给你：「差点忘了。」" }], ops: [["back", it.uid], ["rel", p, 1]], src: "fb" };
+  return { name: "下次一定", blocks: [{ k: "narr", text: p + "挠挠头：「在呢在呢，明天给你。」" + it.name + "还在他那。" }], ops: [["rel", p, -2], ["hook", "要" + it.name, 3, p + "得把" + it.name + "还给泡面"]], src: "fb" };
 }
 function actFallback(st, who, it, person) {
   var M = V6 && V6.matrix, TR = V6 && V6.traits;

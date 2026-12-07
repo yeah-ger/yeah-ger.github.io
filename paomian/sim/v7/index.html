@@ -175,7 +175,7 @@ body.hungry::after{opacity:1;animation:vig 1.6s ease-in-out infinite}
 .how{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:12px 0 4px;font-size:14px}
 .how div{background:#fff;border-radius:12px;padding:8px 10px;border:1px solid var(--line)}
 .how b{display:block;font-size:13px}
-.toast{position:fixed;left:50%;bottom:max(24px,env(safe-area-inset-bottom));transform:translate(-50%,10px);background:var(--ink);color:var(--paper);padding:9px 16px;border-radius:99px;font-size:14px;opacity:0;visibility:hidden;transition:all .3s;pointer-events:none;z-index:25;white-space:nowrap;box-shadow:0 8px 20px -6px #000}
+.toast{position:fixed;left:50%;bottom:calc(84px + env(safe-area-inset-bottom));transform:translate(-50%,10px);background:var(--ink);color:var(--paper);padding:9px 16px;border-radius:99px;font-size:14px;opacity:0;visibility:hidden;transition:all .3s;pointer-events:none;z-index:25;white-space:nowrap;box-shadow:0 8px 20px -6px #000}
 .toast.on{visibility:visible;opacity:1;transform:translate(-50%,0)}
 @media (min-width:700px){.card{padding:30px 32px}.story{font-size:18px}.title h1{font-size:46px}}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
@@ -183,19 +183,32 @@ body.hungry::after{opacity:1;animation:vig 1.6s ease-in-out infinite}
 .mbox{background:var(--card,#fffaf0);width:min(600px,100vw);max-height:80vh;overflow:auto;border-radius:20px 20px 0 0;padding:16px 18px 28px;animation:rise .3s}
 .mbox h3{margin:14px 0 6px;font-size:15px}.mbox .x{border:0;background:none;font:inherit;color:var(--mute);cursor:pointer}
 .il{list-style:none;padding:0;margin:0;display:flex;flex-direction:column;gap:8px}.il li{border:1.5px solid var(--ink);border-radius:12px;padding:8px 10px;background:#fff}.il small{display:block;color:var(--mute);font-size:12px;margin-top:2px}
-.hud .inv span{cursor:pointer}.wait{color:var(--mute);font-size:14px;margin-top:10px}
+.hud .inv span{cursor:pointer}
+.dock{position:fixed;left:50%;bottom:0;transform:translateX(-50%);width:min(580px,100vw);display:grid;grid-template-columns:1fr 1fr;gap:10px;padding:10px 12px calc(10px + env(safe-area-inset-bottom));background:linear-gradient(transparent,rgba(20,13,8,.92) 30%);z-index:30}
+.dock button{appearance:none;border:1.5px solid var(--ink);background:var(--paper);color:var(--ink);border-radius:16px;min-height:50px;font:inherit;font-size:16px;font-weight:700;box-shadow:0 4px 0 var(--ink);cursor:pointer;transition:opacity .2s}
+.dock button:active{transform:translateY(3px);box-shadow:0 1px 0 var(--ink)}
+.dock.off button{opacity:.45;pointer-events:none}
+.dock button small{display:block;font-size:11px;font-weight:400;color:var(--mute)}
+body{padding-bottom:calc(84px + env(safe-area-inset-bottom))}
+.mbox .opts{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:8px;margin-top:6px}
+.mbox .opts button{appearance:none;border:1.5px solid var(--ink);background:#fff;border-radius:12px;padding:9px 10px;font:inherit;font-size:14px;text-align:left;cursor:pointer;box-shadow:0 3px 0 var(--ink);line-height:1.35;color:var(--ink)}
+.mbox .opts button small{display:block;color:var(--mute);font-size:12px}
+.mbox .opts button i{font-style:normal;color:var(--pink,#e0607e);font-size:12px;margin-left:4px}
+.mbox .opts button:disabled{opacity:.45}
+.mbox .note{font-size:13px;color:var(--mute);margin:4px 0 0}.wait{color:var(--mute);font-size:14px;margin-top:10px}
 </style>
 </head>
 <body data-slot="0">
 <div class="app" id="app"></div>
 <div class="banner" id="banner"><div class="ic">支</div><div class="tx"><b></b><span></span></div><div class="amt"></div></div>
 <div class="toast" id="toast"></div>
-<script src="../story.js?v=7.1"></script>
-<script src="../chem.js?v=7.1"></script>
-<script src="../ext.js?v=7.1"></script>
-<script src="rules.js?v=7.1"></script>
-<script src="referee.js?v=7.1"></script>
-<script src="director.js?v=7.1"></script>
+<div class="dock off" id="dock" hidden><button id="dItem">🎒 物品<small>用、送、给人看</small></button><button id="dPpl">👥 找人<small>聊、要东西、要回来</small></button></div>
+<script src="../story.js?v=7.2"></script>
+<script src="../chem.js?v=7.2"></script>
+<script src="../ext.js?v=7.2"></script>
+<script src="rules.js?v=7.2"></script>
+<script src="referee.js?v=7.2"></script>
+<script src="director.js?v=7.2"></script>
 <script>
 (function(){
 var S=window.STORY,F=window.REF,D=window.DIRECTOR,R=window.RULES;
@@ -232,11 +245,11 @@ function clockOf(slot){return slot===0?pick(["07:12","07:40","08:03","06:58"]):s
 var hud=null,shownM=200;
 function buildHud(){
   app.innerHTML="";
-  hud=$('<div class="hud"><div class="hrow"><div class="day"></div><div class="money"></div><div class="inv"><span data-k="n">🍜<b class="nv"></b></span><span data-k="egg">🥚<b class="ev"></b></span><span data-k="bag">🎒<b class="bv"></b></span><button class="snd" aria-label="声音"></button></div></div><div class="bars">'+
+  hud=$('<div class="hud"><div class="hrow"><div class="day"></div><div class="money"></div><div class="inv"><span data-k="n">🍜<b class="nv"></b></span><button class="snd" aria-label="声音"></button></div></div><div class="bars">'+
   ['h:饱:','f:面子:','love:她:love','bro:兄弟:bro'].map(function(x){x=x.split(":");return'<div data-k="'+x[0]+'"><em>'+x[1]+'</em><span class="bar '+x[2]+'"><s></s><i></i></span><b></b></div>'}).join("")+
   '</div><div class="hfoot"><div class="track">'+'<i></i>'.repeat(7)+'</div><div class="chips"></div></div></div>');
   app.appendChild(hud);shownM=st.m;
-  hud.querySelector('[data-k="n"]').onclick=function(){eat("n")};hud.querySelector('[data-k="egg"]').onclick=function(){eat("egg")};hud.querySelector('[data-k="bag"]').onclick=bagSheet;
+  hud.querySelector('[data-k="n"]').onclick=function(){eat("n")};
   var sb=hud.querySelector(".snd");sb.textContent=sndOn?"🔊":"🔇";
   sb.onclick=function(){sndOn=!sndOn;localStorage.setItem(SND,sndOn?"1":"0");sb.textContent=sndOn?"🔊":"🔇";if(sndOn)sfx.tap()};
   updHud(true);
@@ -251,7 +264,7 @@ function floatAt(k,d){var host=hud.querySelector('[data-k="'+k+'"]');if(!host)re
 function updHud(silent){
   hud.querySelector(".day").innerHTML="D"+Math.min(st.day,7)+"<small>"+WEEK[Math.min(st.day,7)-1]+" · "+R.LABEL[R.SLOTS[st.slot]]+"</small>";
   countM(st.m);
-  hud.querySelector(".nv").textContent=st.n;hud.querySelector(".ev").textContent=st.egg;hud.querySelector(".bv").textContent=hand().length;
+  hud.querySelector(".nv").textContent=st.n;
   ["h","f","love","bro"].forEach(function(k){var d=hud.querySelector('.bars [data-k="'+k+'"]');d.querySelector("i").style.width=st[k]+"%";d.querySelector("s").style.width=st[k]+"%";d.querySelector("b").textContent=Math.round(st[k]);d.querySelector(".bar").classList.toggle("low",st[k]<25)});
   [].forEach.call(hud.querySelectorAll(".track i"),function(t,i){var p=i+1<st.day?100:i+1===st.day?Math.round((st.slot+1)/R.SLOTS.length*100):0;t.style.setProperty("--p",p+"%")});
   var ch=[];
@@ -409,7 +422,7 @@ function eat(k){
   if(!rc){toast(st[k]>0?"这一段已经吃过了":"没有"+R.STACK[k].name+"了");return}
   st.led.ate+=k==="n"?1:0;sfx.good();toast(k==="n"?"🍜 吸溜。饱 +22":"🥚 生吞了一个蛋。饱 +8");updHud();save();
 }
-function bagSheet(){
+function bagSheetOld(){
   if(!st)return;sfx.tap();
   var all=Object.keys(st.items).map(function(u){return st.items[u]}).filter(function(i){return i.loc!=="world"});
   var mine=all.filter(function(i){return i.loc==="me"}),away=all.filter(function(i){return i.loc!=="me"});
@@ -462,7 +475,7 @@ function proceed(){
   };
 }
 function play(pre){
-  save();updHud(true);busy=true;
+  save();updHud(true);busy=true;dockEl.hidden=false;dockOn(false);cur=null;
   var tag=F.label(st);
   loading(tag);
   (pre||D.nextBeat(st)).then(function(r){
@@ -477,7 +490,7 @@ function play(pre){
         sc.choices.forEach(function(ch,i){
           var b=$('<button style="animation:rise .35s '+(i*70)+'ms backwards"><span class="l"></span></button>');
           b.querySelector(".l").textContent=ch.t;b.insertAdjacentHTML("beforeend",costTags(ch));
-          b.onclick=function(e){if(box.dataset.done||Date.now()-shownAt<400)return;box.dataset.done=1;sfx.tap();ripple(b,e);b.classList.add("picked");box.classList.add("chosen");
+          b.onclick=function(e){if(box.dataset.done||Date.now()-shownAt<400)return;box.dataset.done=1;dockOn(false);cur=null;sfx.tap();ripple(b,e);b.classList.add("picked");box.classList.add("chosen");
             setTimeout(function(){
               var res=F.choose(st,beat,ch),fx=receiptsFx(res.receipts,ch.t);updHud();
               var dice=ch.gamble?'<div class="dice"><b>🎲</b>'+(res.won?"运气不错":"手气一般")+'</div>':"";
@@ -485,48 +498,74 @@ function play(pre){
             },reduce?0:260)};
           box.appendChild(b);
         });
-        actions(c,box,ctx,beat,tag,function(){return shownAt});
+        cur={ctx:ctx,beat:beat,tag:tag,box:box,at:shownAt};dockOn(true);
       });
       return c;
     });
   });
 }
-function actions(c,box,ctx,beat,tag,sa){
-  var row=$('<div class="acts"><button>🎒 掏东西</button><button>📣 喊人</button></div>');c.appendChild(row);
-  var sheet=null;
-  function close(){if(sheet)sheet.remove();sheet=null;box.hidden=false;row.hidden=false}
-  function open(title,list,cb){
-    sfx.tap();box.hidden=true;row.hidden=true;if(sheet)sheet.remove();
-    sheet=$('<div class="sheet"><div class="hd"><span>'+esc(title)+'</span><button class="back">返回</button></div><div class="grid"></div></div>');
-    sheet.querySelector(".back").onclick=function(){sfx.tap();close()};
-    var g=sheet.querySelector(".grid");
-    list.forEach(function(x){var b=$('<button>'+x.html+'</button>');b.onclick=function(){if(box.dataset.done||Date.now()-sa()<400)return;cb(x)};g.appendChild(b)});
-    c.appendChild(sheet);
-  }
-  function items(){var l=hand().map(function(i){return{id:i.uid,html:(i.icon||"📦")+" "+esc(i.name)+(i.state==="broken"?"<small>坏了</small>":i.state==="fixed"?"<small>修过</small>":"")}});if(st.n)l.unshift({id:"n",html:"🍜 泡面 ×"+st.n});if(st.egg)l.unshift({id:"egg",html:"🥚 鸡蛋 ×"+st.egg});return l}
-  function fire(item,person){
-    box.dataset.done=1;sfx.tap();if(sheet)[].forEach.call(sheet.querySelectorAll("button"),function(b){b.disabled=true});
-    busy=true;loading(tag);
-    D.act(st,ctx,item,person).then(function(r){
-      busy=false;var rc=F.apply(st,r.ops,r.who);st.log.push({at:F.label(st),t:(person?"喊来"+person:"")+(item?"掏出"+itemLabel(item).slice(2):"")});
-      var mem=(person?person:"")+(item?"和"+itemLabel(item).slice(2):"")+"："+(r.name||"");st.mem.push(F.label(st)+"："+mem.slice(0,40));
-      var fx=receiptsFx(rc,r.name);updHud();
-      var isNew=false;if(r.name){var dx=dex();if(dx.indexOf(r.name)<0){dx.push(r.name);isNew=true;try{localStorage.setItem(DEX,JSON.stringify(dx))}catch(_){}}}
-      if(isNew)setTimeout(function(){sfx.good();toast("🧪 化学图鉴 +1："+r.name)},600);
-      showResult(tag,'<div class="chem'+(isNew?' new':'')+'">🧪 '+(isNew?'新化学反应：':'化学反应：')+esc(r.name||"无事发生")+'</div>',blocksToText(r.blocks),fx,proceed());
-    });
-  }
-  var here=(ctx.who||[]).length?ctx.who.join("、"):"只有你";
-  row.children[0].onclick=function(){var l=items();if(!l.length){toast("兜里比脸还干净");return}
-    open("掏出什么？",l,function(x){open("给谁？",[{id:null,html:"自己用<small>看看会怎样</small>"}].concat((ctx.who||[]).map(function(p){return{id:p,html:esc(p)+'<i>♥'+Math.round(st.rel[p])+'</i>'}})),function(p){fire(x.id,p.id)})})};
-  row.children[1].onclick=function(){
-    var ppl=Object.keys(R.PEOPLE).map(function(p){return{id:p,html:esc(p)+'<i>♥'+Math.round(st.rel[p])+'</i><small>'+R.PEOPLE[p].dorm+(ctx.who.indexOf(p)>=0?" · 在场":"")+'</small>'}});
-    open("喊谁？在场："+here,ppl,function(p){open("让"+p.id+"看看什么？",[{id:null,html:"就喊他过来<small>看看他会干嘛</small>"}].concat(items()),function(x){fire(x.id,p.id)})});
-  };
+var cur=null,dockEl=document.getElementById("dock");
+function dockOn(on){dockEl.hidden=!st;dockEl.classList.toggle("off",!on)}
+function closeM(){var m=document.querySelector(".modal");if(m)m.remove()}
+function modal(title,html,bind){
+  closeM();sfx.tap();
+  var m=$('<div class="modal"><div class="mbox"><div class="tag"><span>'+esc(title)+'</span><button class="x">关闭</button></div>'+html+'</div></div>');
+  m.onclick=function(e){if(e.target===m||e.target.classList.contains("x"))m.remove()};
+  document.body.appendChild(m);if(bind)bind(m);return m;
 }
+function opts(list){return'<div class="opts">'+list.map(function(x,i){return'<button data-i="'+i+'"'+(x.off?' disabled':'')+'>'+x.html+'</button>'}).join("")+'</div>'}
+function wire(m,list){[].forEach.call(m.querySelectorAll(".opts button"),function(b){var x=list[+b.dataset.i];b.onclick=function(){x.go()}})}
+function here(){return cur?cur.ctx.who:[]}
+function stName(i){return i.state==="broken"?"<small>坏了</small>":i.state==="fixed"?"<small>修过</small>":""}
+function itemSheet(){
+  if(!st)return;
+  var mine=hand(),away=Object.keys(st.items).map(function(u){return st.items[u]}).filter(function(i){return i.loc!=="me"&&i.loc!=="world"});
+  var list=[];
+  if(st.n)list.push({html:"🍜 泡面 ×"+st.n+"<small>"+(F.canEat(st,"n")?"吃一包（不占这一段）":"这段吃过了")+"</small>",off:!F.canEat(st,"n"),go:function(){closeM();eat("n")}});
+  if(st.egg)list.push({html:"🥚 鸡蛋 ×"+st.egg+"<small>"+(F.canEat(st,"egg")?"吃一个（不占这一段）":"这段吃过了")+"</small>",off:!F.canEat(st,"egg"),go:function(){closeM();eat("egg")}});
+  mine.forEach(function(i){list.push({html:(i.icon||"📦")+" "+esc(i.name)+stName(i),off:!cur,go:function(){useItem(i.uid)}})});
+  var html=(cur?'':'<p class="note">剧情进行中，选完这一段再用</p>')+'<h3>在身边</h3>'+(list.length?opts(list):'<p class="note">兜里比脸还干净</p>')+
+    (away.length?'<h3>不在身边</h3><ul class="il">'+away.map(function(i){return'<li><b>'+(i.icon||"📦")+" "+esc(i.name)+'</b><small>'+esc(locText(i.loc))+(i.hist.length?" · "+esc(i.hist.slice(-1)[0]):"")+'</small></li>'}).join("")+'</ul><p class="note">借出去的，找到那个人就能要回来</p>':'');
+  modal("🎒 物品",html,function(m){wire(m,list)});
+}
+function useItem(uid){
+  var it=st.items[uid]||{name:R.STACK[uid].name},w=here();
+  var list=[{html:"自己用<small>看看会怎样</small>",go:function(){closeM();fire(uid,null)}}].concat(w.map(function(p){return{html:"给"+esc(p)+"<i>♥"+Math.round(st.rel[p])+"</i><small>在场</small>",go:function(){closeM();fire(uid,p)}}}));
+  modal("拿 "+it.name+" 干嘛？",(w.length?'':'<p class="note">这段没别人在，想给谁看，先「找人」把他喊来</p>')+opts(list),function(m){wire(m,list)});
+}
+function pplSheet(){
+  if(!st)return;
+  var w=here(),list=Object.keys(R.PEOPLE).map(function(p){
+    var holds=Object.keys(st.items).filter(function(u){return st.items[u].loc===p});
+    return{html:esc(p)+"<i>♥"+Math.round(st.rel[p])+"</i><small>"+R.PEOPLE[p].dorm+(w.indexOf(p)>=0?" · 在场":"")+(holds.length?" · 拿着你的"+holds.map(function(u){return st.items[u].name}).join("、"):"")+"</small>",off:!cur,go:function(){person(p)}}});
+  modal("👥 找人",(cur?'<p class="note">找人会用掉这一段</p>':'<p class="note">剧情进行中，选完这一段再找人</p>')+opts(list),function(m){wire(m,list)});
+}
+function person(p){
+  var holds=Object.keys(st.items).filter(function(u){return st.items[u].loc===p});
+  var list=[{html:"喊过来聊聊<small>看看他会干嘛</small>",go:function(){closeM();fire(null,p)}}];
+  holds.forEach(function(u){list.push({html:"要回"+esc(st.items[u].name)+"<small>"+esc(st.items[u].hist.slice(-1)[0]||"")+"</small>",go:function(){closeM();fire(u,p,"back")}})});
+  var mine=hand();if(st.n)mine=[{uid:"n",name:"泡面",icon:"🍜"}].concat(mine);
+  mine.forEach(function(i){list.push({html:"给他看"+(i.icon||"📦")+esc(i.name),go:function(){closeM();fire(i.uid,p)}})});
+  modal("找"+p+"干嘛？",opts(list),function(m){wire(m,list)});
+}
+function fire(item,p,kind){
+  if(!cur)return;var c0=cur;cur=null;dockOn(false);c0.box.dataset.done=1;
+  var tag=c0.tag;busy=true;loading(tag);
+  D.act(st,c0.ctx,item,p,{kind:kind}).then(function(r){
+    busy=false;var rc=F.apply(st,r.ops,r.who);
+    var what=(kind==="back"?"找"+p+"要回":p?"把":"")+(item?itemLabel(item).slice(2):"")+(kind==="back"?"":p?(item?"给"+p+"看":"喊来"+p):(item?"自己用了":""));
+    if(!item&&p)what="喊来"+p;
+    st.log.push({at:F.label(st),t:what});st.mem.push(F.label(st)+"："+what+"，"+(r.name||""));
+    var fx=receiptsFx(rc,r.name);updHud();
+    var isNew=false;if(r.name){var dx=dex();if(dx.indexOf(r.name)<0){dx.push(r.name);isNew=true;try{localStorage.setItem(DEX,JSON.stringify(dx))}catch(_){}}}
+    if(isNew)setTimeout(function(){sfx.good();toast("🧪 化学图鉴 +1："+r.name)},600);
+    showResult(tag,'<div class="chem'+(isNew?' new':'')+'">🧪 '+(isNew?'新化学反应：':'化学反应：')+esc(r.name||"无事发生")+'</div>',blocksToText(r.blocks),fx,proceed());
+  });
+}
+document.getElementById("dItem").onclick=itemSheet;document.getElementById("dPpl").onclick=pplSheet;
 /* ---------- 标题 ---------- */
 function title(){
-  app.innerHTML="";st=null;document.body.dataset.slot="3";document.body.classList.remove("hungry");
+  app.innerHTML="";st=null;dockEl.hidden=true;document.body.dataset.slot="3";document.body.classList.remove("hungry");
   var g=got(),saved=load();
   app.appendChild($('<div class="title"><div class="bowl">🍜</div><h1>泡面生存模拟器</h1><p>200 块 · 7 天 · 5 包泡面 · 10 个室友 · 每一局都不一样</p></div>'));
   var c=$('<div class="card"><div class="tag"><span>怎么玩</span><span>AI 版 · 内测</span></div><div class="story" style="min-height:0"><p>你是泡面，住 217。生活费七天后才到。每天五段，每一段发生什么，由 AI 现场写，这一局你遇到的事，下一局不会再遇到。</p></div>'+
@@ -543,6 +582,7 @@ function start(){st=F.newGame();st.led={sp:0,ea:0,ate:0,d0:snap()};prev=null;sav
 function snap(){return{m:st.m,h:st.h,f:st.f,n:st.n,love:st.love,bro:st.bro}}
 function grade(){var s=st.m/4+st.bro+st.love+st.f+st.h/2;return s>=280?"S":s>=230?"A":s>=180?"B":s>=130?"C":"D"}
 function finish(e){
+  dockEl.hidden=true;cur=null;
   var g=got(),isNew=g.indexOf(e.id)<0;if(isNew){g.push(e.id);try{localStorage.setItem(GOT,JSON.stringify(g))}catch(_){}}
   var gr=grade(),fin=st;st=null;save();st=fin;
   var fates=Object.keys(st.items).map(function(u){return st.items[u]}).filter(function(i){return i.loc!=="world"});
