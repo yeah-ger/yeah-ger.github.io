@@ -169,16 +169,16 @@ body.hungry::after{opacity:1;animation:vig 1.6s ease-in-out infinite}
 <div class="app" id="app"></div>
 <div class="banner" id="banner"><div class="ic">支</div><div class="tx"><b></b><span></span></div><div class="amt"></div></div>
 <div class="toast" id="toast"></div>
-<script src="engine.js?v=3.1"></script>
-<script src="story.js?v=3.1"></script>
+<script src="engine.js?v=4.0"></script>
+<script src="story.js?v=4.0"></script>
 <script>
 (function(){
 var S=window.STORY,E=window.ENGINE;
 if((!S||!S.epilogue||!E||!E.epilogue)&&location.search.indexOf("r=")<0){location.replace(location.pathname+"?r="+Date.now());return}
 var app=document.getElementById("app"),st=null,KEY="pm-sim-v3",GOT="pm-sim-end2",SND="pm-sim-snd",skipAll=null,prev=null;
-var N={m:"钱",h:"饱",f:"面子",n:"泡面",egg:"鸡蛋",love:"她",bro:"老大"};
+var N={m:"钱",h:"饱",f:"面子",n:"泡面",egg:"鸡蛋",love:"她",bro:"兄弟"};
 var WEEK=["周一","周二","周三","周四","周五","周六","周日"];
-var AV={"她":["#e0607e","她"],"老大":["#4f7fb8","大"],"小胖":["#e89b3c","胖"],"阿杰":["#6aa36f","杰"],"妈":["#b5654a","妈"],"学姐":["#9a6fc0","姐"],"学委":["#4fa3a5","委"],"群主":["#777","群"],"辅导员":["#555","导"]};
+var AV={"她":["#e0607e","她"],"叶哥":["#4f7fb8","叶"],"cod":["#2f3a2f","C"],"叼毛":["#d9822b","叼"],"恋物":["#a466c9","恋"],"羊驼":["#c8a77a","驼"],"郭子":["#5d8f6a","郭"],"天子":["#c9a227","天"],"刚毅":["#7a4a3a","刚"],"红头":["#d8443a","红"],"教主":["#444","教"],"文泽":["#3f7fa0","文"],"妈":["#b5654a","妈"],"学姐":["#9a6fc0","姐"],"学委":["#4fa3a5","委"],"群主":["#777","群"],"辅导员":["#555","导"]};
 function $(h){var d=document.createElement("div");d.innerHTML=h.trim();return d.firstElementChild}
 function esc(s){return String(s).replace(/[&<>"]/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]})}
 function r2(v){return Math.round(v*100)/100}
@@ -208,13 +208,13 @@ function title(){
   app.innerHTML="";st=null;document.body.dataset.slot="2";document.body.classList.remove("hungry");
   var g=got(),saved=load();
   app.appendChild($('<div class="title"><div class="bowl">🍜</div><h1>泡面生存模拟器</h1><p>200 块 · 7 天 · 5 包泡面 · 1 个对象 · 1 个室友</p></div>'));
-  var c=$('<div class="card"><div class="tag"><span>怎么玩</span></div><div class="story" style="min-height:0"><p>你是泡面，生活费七天后才到。每天早、中、晚各做一个选择，点一下就行。</p></div>'+
-  '<div class="how"><div><b>🍜 饱</b>归零会饿晕</div><div><b>😎 面子</b>归零会社死</div><div><b>💗 她</b>太低会出事</div><div><b>🤝 老大</b>关系好有转机</div></div>'+
-  '<div class="story" style="min-height:0;font-size:14px;color:var(--mute)"><p>你撒的谎、借出去的面、少算的五毛钱，过几天都会回来找你。粉框是隐藏选项，关系够好才会出现。13 个结局，每个还有她和老大的后续。</p></div>'+
+  var c=$('<div class="card"><div class="tag"><span>怎么玩</span></div><div class="story" style="min-height:0"><p>你是泡面，住 217。生活费七天后才到。每天早、中、晚各做一个选择，点一下就行。</p></div>'+
+  '<div class="how"><div><b>🍜 饱</b>归零会饿晕</div><div><b>😎 面子</b>归零会社死</div><div><b>💗 她</b>太低会出事</div><div><b>🤝 兄弟</b>217 的人缘</div></div>'+
+  '<div class="story" style="min-height:0;font-size:14px;color:var(--mute)"><p>你撒的谎、借出去的面、少算的五毛钱，过几天都会回来找你。粉框是隐藏选项，关系够好才会出现。13 个结局，每个还有她和 217 的后续。</p></div>'+
   '<div class="choices">'+(saved?'<button class="btn pri" id="cont">继续 · 第 '+saved.day+' 天'+["早上","中午","晚上"][saved.slot]+'</button><button class="btn" id="go">重新开始</button>':'<button class="btn pri" id="go">开始挨饿</button>')+'</div>'+
   (g.length?'<div class="tag" style="margin-top:20px"><span>已解锁结局 '+g.length+' / '+S.endings.length+'</span></div><div class="coll">'+coll(g)+'</div>':'')+'</div>');
   app.appendChild(c);
-  app.appendChild($('<div class="foot">本游戏纯属虚构，如有雷同，那就是泡面。<br><a href="../">← 回泡面经济学研究所</a></div>'));
+  app.appendChild($('<div class="foot">本游戏纯属虚构，如有雷同，那就是 217。<br><a href="../">← 回泡面经济学研究所</a></div>'));
   c.querySelector("#go").onclick=function(e){sfx.tap();ripple(this,e);setTimeout(start,120)};
   if(saved)c.querySelector("#cont").onclick=function(e){sfx.tap();ripple(this,e);st=saved;prev=null;buildHud();setTimeout(play,120)};
 }
@@ -229,7 +229,7 @@ var hud=null,shownM=200;
 function buildHud(){
   app.innerHTML="";
   hud=$('<div class="hud"><div class="hrow"><div class="day"></div><div class="money"></div><div class="inv"><span data-k="n">🍜<b class="nv"></b></span><span data-k="egg">🥚<b class="ev"></b></span><button class="snd" aria-label="声音"></button></div></div><div class="bars">'+
-  ['h:饱:','f:面子:','love:她:love','bro:老大:bro'].map(function(x){x=x.split(":");return'<div data-k="'+x[0]+'"><em>'+x[1]+'</em><span class="bar '+x[2]+'"><s></s><i></i></span><b></b></div>'}).join("")+
+  ['h:饱:','f:面子:','love:她:love','bro:兄弟:bro'].map(function(x){x=x.split(":");return'<div data-k="'+x[0]+'"><em>'+x[1]+'</em><span class="bar '+x[2]+'"><s></s><i></i></span><b></b></div>'}).join("")+
   '</div><div class="hfoot"><div class="track">'+'<i></i>'.repeat(7)+'</div><div class="chips"></div></div></div>');
   app.appendChild(hud);shownM=st.m;
   var sb=hud.querySelector(".snd");sb.textContent=sndOn?"🔊":"🔇";
@@ -263,7 +263,7 @@ function updHud(silent){
     if(prev.h>=25&&st.h<25)toast("🍜 饿得发慌，快吃点东西");
     else if(prev.f>=25&&st.f<25)toast("😎 面子快挂不住了");
     else if(prev.love>=35&&st.love<35)toast("💗 她好像不太开心");
-    else if(prev.bro<70&&st.bro>=70)toast("🤝 老大开始把你当兄弟了");
+    else if(prev.bro<70&&st.bro>=70)toast("🤝 217 开始把你当自己人了");
     else if(prev.love<80&&st.love>=80)toast("💗 她现在很喜欢你");
   }
   prev=snap();
@@ -370,7 +370,7 @@ function lockScreen(then){
   if(st.flags.single)cond.push(["朋友圈","你屏蔽的人更新了动态"]);
   else if(st.love<40)cond.push(["她","在吗"]);
   else if(st.love>=75)cond.push(["她","早安呀☀️ 今天也要好好吃饭"]);
-  if(st.bro>=70)cond.push(["老大","今晚开黑？我带你"]);
+  if(st.bro>=70)cond.push(pick([["cod","今晚开黑？我带你"],["叶哥","中午食堂，我请"],["叼毛","今天点名我帮你答了，女声"]]));else if(st.bro<35)cond.push(["217 养老院","群聊已有 99+ 条消息，没有一条@你"]);
   if(st.n===0)cond.push(["备忘录","泡面没了。你还好吗"]);
   if(st.h<30)cond.push(["健康","检测到你的心率偏低，要不要吃点东西"]);
   if(st.f<30)cond.push(["表白墙","有人在投稿里提到了你"]);
@@ -447,7 +447,7 @@ function finish(id){
   swap(function(){
     var c=$('<div class="card"><div class="tag"><span>'+(e.death?"游戏结束":"第 7 天 · 结局")+'</span><span>'+g.length+' / '+S.endings.length+'</span></div><h1>'+esc(e.name)+'</h1><div class="story"></div><div class="rest" hidden>'+
      '<div class="epi">'+epi.map(function(t){return'<p>'+esc(t)+'</p>'}).join("")+'</div><div class="mirror">'+esc(e.mirror)+'</div>'+
-     '<div class="final"><div><b>D'+Math.min(st.day,7)+'</b>存活</div><div><b>¥'+Math.round(st.m)+'</b>剩余</div><div><b>'+Math.round(st.h)+'</b>饱</div><div><b>'+Math.round(st.love)+'</b>她</div><div><b>'+Math.round(st.bro)+'</b>老大</div></div>'+
+     '<div class="final"><div><b>D'+Math.min(st.day,7)+'</b>存活</div><div><b>¥'+Math.round(st.m)+'</b>剩余</div><div><b>'+Math.round(st.h)+'</b>饱</div><div><b>'+Math.round(st.love)+'</b>她</div><div><b>'+Math.round(st.bro)+'</b>兄弟</div></div>'+
      (st.log.length?'<details class="diary"><summary>本周日记（'+st.log.length+' 件大事）</summary><ol>'+st.log.map(function(l){return'<li><b>D'+l.day+(["早","午","晚"][l.slot])+'</b>'+esc(l.t)+'</li>'}).join("")+'</ol></details>':'')+
      '<div class="coll">'+coll(g,isNew?id:"")+'</div><div class="row"><button class="btn pri" id="again">再活一次</button><button class="btn" id="share">复制战绩</button></div></div></div>');
     c.onclick=function(ev){if(!ev.target.closest("button,summary")&&skipAll)skipAll()};
