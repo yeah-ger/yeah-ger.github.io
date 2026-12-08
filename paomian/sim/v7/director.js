@@ -29,14 +29,14 @@ function nextBeat(st, opt) {
   function go(fix) {
     tries++;
     return call({ mode: "sim", ledger: led, fix: fix }, tries ? 11000 : 14000).then(function (d) {
-      if (!d || !d.beat) throw new Error(d && d.error || "no beat");
+      if (!d || !d.beat) { if (tries < 2 && d && d.error === "parse") return go(fix); throw new Error(d && d.error || "no beat"); }
       var v = F.validate(st, d.beat, ctx);
       if (v.fatal) { if (tries < 2) return go(v.errs.join("；")); throw new Error("fatal: " + v.errs.join("；")); }
       v.beat._errs = v.errs;
       return accept(st, v.beat, ctx, "ai");
     });
   }
-  return go(null).catch(function (e) { if (typeof console !== "undefined") console.warn("fallback", e && e.message); return accept(st, fallback(st, ctx), ctx, "fb"); });
+  return go(null).catch(function (e) { if (typeof console !== "undefined") console.warn("fallback", e && e.message, e && e.raw || ""); return accept(st, fallback(st, ctx), ctx, "fb"); });
 }
 // 掏东西 / 喊人：返回 {name, blocks, ops, src}
 function act(st, ctx, item, person, opt) {

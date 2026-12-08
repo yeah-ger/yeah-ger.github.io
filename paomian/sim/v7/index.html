@@ -229,12 +229,12 @@ body{padding-bottom:calc(84px + env(safe-area-inset-bottom))}
 <div class="banner" id="banner"><div class="ic">支</div><div class="tx"><b></b><span></span></div><div class="amt"></div></div>
 <div class="toast" id="toast"></div>
 <div class="dock off" id="dock" hidden><button id="dItem">🎒 物品<small>用、送、给人看</small><span class="bd" hidden></span></button><button id="dPpl">👥 找人<small>聊、要东西、要回来</small><span class="bd" hidden></span></button></div>
-<script src="../story.js?v=7.5"></script>
-<script src="../chem.js?v=7.5"></script>
-<script src="../ext.js?v=7.5"></script>
-<script src="rules.js?v=7.5"></script>
-<script src="referee.js?v=7.5"></script>
-<script src="director.js?v=7.5"></script>
+<script src="../story.js?v=7.6b"></script>
+<script src="../chem.js?v=7.6b"></script>
+<script src="../ext.js?v=7.6b"></script>
+<script src="rules.js?v=7.6b"></script>
+<script src="referee.js?v=7.6b"></script>
+<script src="director.js?v=7.6b"></script>
 <script>
 (function(){
 var S=window.STORY,F=window.REF,D=window.DIRECTOR,R=window.RULES;
@@ -566,7 +566,7 @@ function play(pre){
 }
 var cur=null,dockEl=document.getElementById("dock");
 function dockOn(on){dockEl.hidden=!st;dockEl.classList.toggle("off",!on);badges()}
-function badges(){if(!st)return;var bi=dockEl.querySelector("#dItem .bd"),bp=dockEl.querySelector("#dPpl .bd"),n=hand().length;bi.hidden=!n;bi.textContent=n;
+function badges(){if(!st)return;var bi=dockEl.querySelector("#dItem .bd"),bp=dockEl.querySelector("#dPpl .bd"),n=hand().length+(st.n?1:0)+(st.egg?1:0);bi.hidden=!n;bi.textContent=n;
   var w=here(),hot=Object.keys(st.items).filter(function(u){return w.indexOf(st.items[u].loc)>=0});bp.hidden=!hot.length;bp.textContent="!";bp.classList.toggle("hot",!!hot.length)}
 function fly(icon,toMe){if(reduce)return;var btn=document.getElementById("dItem"),br=btn.getBoundingClientRect(),c=app.querySelector(".card"),cr=c?c.getBoundingClientRect():{left:innerWidth/2,top:innerHeight/2,width:0,height:0};
   var a=[cr.left+cr.width/2-15,Math.max(80,cr.top+Math.min(cr.height,300)/2)],b=[br.left+br.width/2-15,br.top-4];if(!toMe){var t=a;a=b;b=[t[0],60]}
@@ -582,7 +582,7 @@ function modal(title,html,bind){
 }
 function opts(list){return'<div class="opts">'+list.map(function(x,i){return'<button data-i="'+i+'"'+(x.off?' disabled':'')+'>'+x.html+'</button>'}).join("")+'</div>'}
 function wire(m,list){[].forEach.call(m.querySelectorAll(".opts button"),function(b){var x=list[+b.dataset.i];b.onclick=function(){x.go()}})}
-function here(){return cur?cur.ctx.who:[]}
+function here(){return cur?(cur.beat.who&&cur.beat.who.length?cur.beat.who:cur.ctx.who):[]}
 function stName(i){return i.state==="broken"?"<small>坏了</small>":i.state==="fixed"?"<small>修过</small>":""}
 function itemSheet(){
   if(!st)return;
@@ -608,6 +608,7 @@ function pplSheet(){
   modal("👥 找人",(cur?'<p class="note">找人会用掉这一段</p>':'<p class="note">剧情进行中，选完这一段再找人</p>')+opts(list),function(m){wire(m,list)});
 }
 function person(p){
+  if(!cur){toast("剧情进行中，选完这一段再找人");return}
   var holds=Object.keys(st.items).filter(function(u){return st.items[u].loc===p});
   var list=[{html:"喊过来聊聊<small>看看他会干嘛</small>",go:function(){closeM();fire(null,p)}}];
   holds.forEach(function(u){list.push({html:"要回"+esc(st.items[u].name)+"<small>"+esc(st.items[u].hist.slice(-1)[0]||"")+"</small>",go:function(){closeM();fire(u,p,"back")}})});

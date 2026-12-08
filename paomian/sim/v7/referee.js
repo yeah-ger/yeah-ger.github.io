@@ -139,7 +139,11 @@ function mentionErrs(st, text, who) {
 // 文字说东西被拿走、送人、没收、弄坏了，ops 里却没记账：穿帮
 var MOVEV = /拿走|抢走|收走|没收|借走|塞进|藏进|藏到|藏在|顺走|吞了|卖了|卖给|送给|递给|扔了|丢了|砸了|摔坏|拿去|抱走|揣走|收下|留下了|交给|给了/;
 function fateErrs(st, text, ops) {
-  var e = []; if (!MOVEV.test(text)) return e;
+  var e = [];
+  // 文字说卖出去、到账了，账上必须进钱
+  if (/卖出去了|成交了|卖掉了|已到账|收款到账|转账到了|钱到手/.test(text) && !(ops || []).some(function (o) { return (o[0] === "money" && o[1] > 0) || o[0] === "sell"; })) e.push("文字说卖出去或到账了，但 ops 没进钱：补 sell 或 money，或者改文字");
+  if (/(付了|花了|掏了|转了)\s*\d+\s*(块|元)/.test(text) && !(ops || []).some(function (o) { return (o[0] === "money" && o[1] < 0) || o[0] === "buy"; })) e.push("文字说花了钱，但 ops 没扣钱");
+  if (!MOVEV.test(text)) return e;
   var touched = {}; (ops || []).forEach(function (o) { if (typeof o[1] === "string") touched[o[1]] = 1; });
   for (var u in st.items) {
     var it = st.items[u]; if (it.loc !== "me") continue;
