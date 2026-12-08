@@ -229,12 +229,12 @@ body{padding-bottom:calc(84px + env(safe-area-inset-bottom))}
 <div class="banner" id="banner"><div class="ic">支</div><div class="tx"><b></b><span></span></div><div class="amt"></div></div>
 <div class="toast" id="toast"></div>
 <div class="dock off" id="dock" hidden><button id="dItem">🎒 物品<small>用、送、给人看</small><span class="bd" hidden></span></button><button id="dPpl">👥 找人<small>聊、要东西、要回来</small><span class="bd" hidden></span></button></div>
-<script src="../story.js?v=7.6b"></script>
-<script src="../chem.js?v=7.6b"></script>
-<script src="../ext.js?v=7.6b"></script>
-<script src="rules.js?v=7.6b"></script>
-<script src="referee.js?v=7.6b"></script>
-<script src="director.js?v=7.6b"></script>
+<script src="../story.js?v=7.7"></script>
+<script src="../chem.js?v=7.7"></script>
+<script src="../ext.js?v=7.7"></script>
+<script src="rules.js?v=7.7"></script>
+<script src="referee.js?v=7.7"></script>
+<script src="director.js?v=7.7"></script>
 <script>
 (function(){
 var S=window.STORY,F=window.REF,D=window.DIRECTOR,R=window.RULES;
@@ -287,7 +287,7 @@ var sfx={
 var tt;function toast(t){var el=document.getElementById("toast");el.textContent=t;el.classList.add("on");clearTimeout(tt);tt=setTimeout(function(){el.classList.remove("on");setTimeout(function(){if(!el.classList.contains("on"))el.textContent=""},350)},2000)}
 var bq=[],bbusy=false;
 function banner(app_,title,text,amt,color){bq.push([app_,title,text,amt,color]);if(!bbusy)nextBanner()}
-function nextBanner(){var b=bq.shift();if(!b){bbusy=false;return}bbusy=true;var el=document.getElementById("banner");el.querySelector(".ic").textContent=b[0];el.querySelector(".ic").style.background=b[4]||"#1677ff";el.querySelector("b").textContent=b[1];el.querySelector(".tx span").textContent=b[2];el.querySelector(".amt").textContent=b[3]||"";el.classList.add("on");setTimeout(function(){el.classList.remove("on");setTimeout(nextBanner,350)},1300)}
+function nextBanner(){var b=bq.shift();if(!b){bbusy=false;return}bbusy=true;var el=document.getElementById("banner");if(hud){var hb=hud.getBoundingClientRect().bottom;el.style.top=Math.max(8,Math.round(hb+8))+"px"}el.querySelector(".ic").textContent=b[0];el.querySelector(".ic").style.background=b[4]||"#1677ff";el.querySelector("b").textContent=b[1];el.querySelector(".tx span").textContent=b[2];el.querySelector(".amt").textContent=b[3]||"";el.classList.add("on");setTimeout(function(){el.classList.remove("on");setTimeout(nextBanner,350)},1300)}
 function ripple(btn,e){buzz(8);var r=btn.getBoundingClientRect(),d=Math.max(r.width,r.height),s=document.createElement("span");s.className="ripple";s.style.width=s.style.height=d+"px";s.style.left=((e.clientX||r.left+r.width/2)-r.left-d/2)+"px";s.style.top=((e.clientY||r.top+r.height/2)-r.top-d/2)+"px";btn.appendChild(s);setTimeout(function(){s.remove()},520)}
 function coll(g,nw){return S.endings.map(function(e){var k=g.indexOf(e.id)>=0;return'<span class="'+(k?"got":"")+(e.id===nw?" new":"")+'">'+(k?esc(e.name):"？？？")+'</span>'}).join("")}
 function clockOf(slot){return slot===0?pick(["07:12","07:40","08:03","06:58"]):slot===1?"12:05":slot===2?pick(["14:20","15:40","16:05"]):slot===3?pick(["19:47","20:30","21:11"]):pick(["23:58","00:47","01:23"])}
@@ -314,12 +314,14 @@ function countM(to){
   (function f(t){var k=D?Math.min(1,(t-t0)/D):1,e=1-Math.pow(1-k,3);el.textContent="¥"+(from+(to-from)*e).toFixed(2);if(k<1)requestAnimationFrame(f)})(t0);
 }
 function floatAt(k,d){var host=hud.querySelector('[data-k="'+k+'"]');if(!host)return;var s=document.createElement("span");s.className="float "+(d>0?"up":"dn");s.textContent=(d>0?"+":"")+d;host.appendChild(s);setTimeout(function(){s.remove()},1150)}
+var nightMode=false;
 function updHud(silent){
-  hud.querySelector(".day").innerHTML="D"+Math.min(st.day,7)+"<small>"+WEEK[Math.min(st.day,7)-1]+" · "+R.LABEL[R.SLOTS[st.slot]]+"</small>";
+  var dd=nightMode?st.day-1:st.day,ds=nightMode?R.SLOTS.length-1:st.slot;dd=Math.max(1,Math.min(dd,7));
+  hud.querySelector(".day").innerHTML="D"+dd+"<small>"+WEEK[dd-1]+" · "+(nightMode?"睡前":R.LABEL[R.SLOTS[ds]])+"</small>";
   countM(st.m);
   hud.querySelector(".nv").textContent=st.n;
   ["h","f","love","bro"].forEach(function(k){var d=hud.querySelector('.bars [data-k="'+k+'"]');d.querySelector("i").style.width=st[k]+"%";d.querySelector("s").style.width=st[k]+"%";d.querySelector("b").textContent=Math.round(st[k]);d.querySelector(".bar").classList.toggle("low",st[k]<25)});
-  [].forEach.call(hud.querySelectorAll(".track i"),function(t,i){var p=i+1<st.day?100:i+1===st.day?Math.round((st.slot+1)/R.SLOTS.length*100):0;t.style.setProperty("--p",p+"%")});
+  [].forEach.call(hud.querySelectorAll(".track i"),function(t,i){var p=i+1<dd?100:i+1===dd?Math.round((ds+1)/R.SLOTS.length*100):0;t.style.setProperty("--p",p+"%")});
   var ch=[];
   if(st.h<25)ch.push(["饿到眼花","bad"]);else if(st.h>85)ch.push(["吃撑了","good"]);
   if(st.f<25)ch.push(["社死边缘","bad"]);
@@ -439,7 +441,7 @@ function receipt(then){
   swap(function(){
     var c=$('<div class="receipt"><h3>今 日 小 票</h3><div class="c">泡面生活有限公司 · 第 '+day+' 天 · '+WEEK[day-1]+'</div><hr>'+
       '<div class="r"><span>支出</span><span>'+yuan(-L.sp)+'</span></div><div class="r"><span>收入</span><span>+'+yuan(L.ea)+'</span></div>'+
-      '<div class="r"><span>泡面消耗</span><span>'+L.ate+' 包</span></div><div class="r"><span>面子变动</span><span>'+(df>0?"+":"")+df+'</span></div>'+
+      '<div class="r"><span>泡面消耗</span><span>'+L.ate+' 包</span></div><div class="r"><span>饱腹</span><span>'+Math.round(d0.h)+' → '+Math.round(st.h)+'</span></div><div class="r"><span>面子变动</span><span>'+(df>0?"+":"")+df+'</span></div>'+
       '<div class="r"><span>她</span><span>'+(st.flags.single?"已离开":Math.round(st.love-d0.love)>=0?"+"+Math.round(st.love-d0.love):Math.round(st.love-d0.love))+'</span></div><hr>'+
       '<div class="r tot"><span>余额</span><span>'+yuan(st.m)+'</span></div><div class="r"><span>库存</span><span>泡面 '+st.n+' · 鸡蛋 '+st.egg+'</span></div>'+
       (st.lastGoal?'<div class="gl'+(st.lastGoal.ok?' ok':'')+'">'+(st.lastGoal.ok?'✅ ':'❌ ')+esc(st.lastGoal.t)+(st.lastGoal.ok?'　'+esc(st.lastGoal.rt):'　没完成')+'</div>':'')+
@@ -529,20 +531,22 @@ function proceed(){
   if(end)return function(){updHud(true);setTimeout(function(){finish(end)},150)};
   var pre=D.nextBeat(st);save();
   return function(){
-    if(night){updHud();receipt(function(){st.led={sp:0,ea:0,ate:0,d0:snap()};save();updHud(true);lockScreen(function(){play(pre)})})}
+    if(night){nightMode=true;updHud();receipt(function(){nightMode=false;st.led={sp:0,ea:0,ate:0,d0:snap()};save();updHud(true);lockScreen(function(){play(pre)})})}
     else play(pre);
   };
 }
+function canon(p){if(!p)return null;p=String(p).trim();if(R.PEOPLE[p])return p;var ks=Object.keys(R.PEOPLE);for(var i=0;i<ks.length;i++){if(ks[i].indexOf(p)===0||p.indexOf(ks[i])>=0)return ks[i]}var al={"阿哲":"矮哲","哲":"矮哲","天子":"阿天","朕":"阿天","叼":"叼毛","烟哥":"矮哲","郭":"郭子"};return al[p]||null}
+function canonWho(a){var o=[];(a||[]).forEach(function(p){var c=canon(p);if(c&&o.indexOf(c)<0)o.push(c)});return o}
 function play(pre){
   save();updHud(true);busy=true;dockEl.hidden=false;dockOn(false);cur=null;
   var tag=F.label(st);
   loading(tag);
   (pre||D.nextBeat(st)).then(function(r){
-    busy=false;var beat=r.beat,ctx=r.ctx;
+    busy=false;var beat=r.beat,ctx=r.ctx;beat.who=canonWho(beat.who);if(ctx)ctx.who=canonWho(ctx.who);
     var sc={tag:tag+(r.src==="fb"?"":""),title:beat.title,text:blocksToText(beat.blocks),choices:beat.choices};
     swap(function(){
       var c=$('<div class="card"><div class="tag"><span>'+esc(tag)+(beat.who&&beat.who.length?' · '+esc(beat.who.join(" ")):'')+'</span><span class="skip">点空白处跳过</span></div>'+(sc.title?'<h1>'+esc(sc.title)+'</h1>':'')+'<div class="story"></div><div class="choices"></div></div>');
-      if(beat.who&&beat.who.length){var wh=$('<div class="who"></div>');beat.who.forEach(function(p,i){if(!R.PEOPLE[p])return;var av=AV[p]||["#888",p.slice(0,1)],hold=Object.keys(st.items).some(function(u){return st.items[u].loc===p});var b=$('<button style="animation-delay:'+(i*60)+'ms"'+(hold?' class="hold"':'')+'><i style="background:'+av[0]+'">'+esc(av[1])+'</i>'+esc(p)+'<em>♥'+Math.round(st.rel[p])+'</em></button>');b.onclick=function(e){e.stopPropagation();if(!cur){toast("先看完这一段");return}person(p)};wh.appendChild(b)});(sc.title?c.querySelector("h1"):c.querySelector(".tag")).insertAdjacentElement("afterend",wh)}
+      if(beat.who&&beat.who.length){var wh=$('<div class="who"></div>');beat.who.forEach(function(p,i){if(!R.PEOPLE[p])return;var av=AV[p]||["#888",p.slice(0,1)],hold=Object.keys(st.items).some(function(u){return st.items[u].loc===p});var b=$('<button style="animation-delay:'+(i*60)+'ms"'+(hold?' class="hold"':'')+'><i style="background:'+av[0]+'">'+esc(av[1])+'</i>'+esc(p)+' <em>♥'+Math.round(st.rel[p])+'</em></button>');b.onclick=function(e){e.stopPropagation();if(!cur){toast("先看完这一段");return}person(p)};wh.appendChild(b)});(sc.title?c.querySelector("h1"):c.querySelector(".tag")).insertAdjacentElement("afterend",wh)}
       var box=c.querySelector(".choices"),shownAt=Infinity;
       c.onclick=function(e){if(!e.target.closest("button")&&skipAll)skipAll()};
       render(c.querySelector(".story"),sc.text,function(){
@@ -604,7 +608,7 @@ function pplSheet(){
   if(!st)return;
   var w=here(),list=Object.keys(R.PEOPLE).map(function(p){
     var holds=Object.keys(st.items).filter(function(u){return st.items[u].loc===p});
-    return{html:esc(p)+"<i>♥"+Math.round(st.rel[p])+"</i><small>"+R.PEOPLE[p].dorm+(w.indexOf(p)>=0?" · 在场":"")+(holds.length?" · 拿着你的"+holds.map(function(u){return st.items[u].name}).join("、"):"")+"</small>",off:!cur,go:function(){person(p)}}});
+    return{html:esc(p)+" <i>♥"+Math.round(st.rel[p])+"</i> <small>"+R.PEOPLE[p].dorm+(w.indexOf(p)>=0?" · 在场":"")+(holds.length?" · 拿着你的"+holds.map(function(u){return st.items[u].name}).join("、"):"")+"</small>",off:!cur,go:function(){person(p)}}});
   modal("👥 找人",(cur?'<p class="note">找人会用掉这一段</p>':'<p class="note">剧情进行中，选完这一段再找人</p>')+opts(list),function(m){wire(m,list)});
 }
 function person(p){

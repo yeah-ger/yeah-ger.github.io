@@ -56,6 +56,8 @@ function act(st, ctx, item, person, opt) {
       if (!f) e.push("缺少 item_to：" + it.name + " 最后在哪");
       else if (f !== "me" && f !== "sold" && !R.PEOPLE[f] && ["lost", "used", "confiscated", "eaten"].indexOf(f) < 0) e.push("item_to 只能是 me、人名、sold、lost、used、confiscated");
       else if (f === "sold" && (it.loc !== "me" || !(r.price >= 0))) e.push(it.loc !== "me" ? it.name + "不在泡面手里，卖不了" : "卖掉要给 price");
+      else if (f === "sold" && r.price > Math.floor((it.state === "fixed" ? 1.25 : it.state === "broken" ? 0.5 : 1) * it.value[1])) e.push("卖价 " + r.price + " 超过上限 " + Math.floor((it.state === "fixed" ? 1.25 : it.state === "broken" ? 0.5 : 1) * it.value[1]) + "，price 和文字里的成交价都改成不超过上限");
+      else if (f === "sold" && r.price > 0 && txt.indexOf(String(Math.round(r.price))) < 0) e.push("文字里没出现最终成交价 " + Math.round(r.price) + "，让对话里明确说出这个数");
       else { r.ops = r.ops.filter(function (o) { return !(typeof o[1] === "string" && o[1] === it.uid && ["give", "lose", "sell", "back"].indexOf(o[0]) >= 0); });
         if (f === "sold") { var cap = (it.state === "fixed" ? 1.25 : it.state === "broken" ? 0.5 : 1) * it.value[1]; r.ops = r.ops.filter(function (o) { return !(o[0] === "money" && o[1] > 0); }); r.ops.push(["sell", it.uid, Math.min(Math.round(r.price), Math.floor(cap)), String(r.buyer || "二手群网友").slice(0, 8)]); }
         else if (f !== it.loc) { if (it.loc !== "me") r.ops.push(["back", it.uid]); if (f !== "me") r.ops.push(R.PEOPLE[f] ? ["give", it.uid, f] : ["lose", it.uid, f]); } }
@@ -141,8 +143,8 @@ function fallback(st, ctx) {
 function sellFallback(st, it) {
   var cap = (it.state === "fixed" ? 1.25 : it.state === "broken" ? 0.5 : 1), lo = it.value[0] * cap, hi = it.value[1] * cap;
   if (hi < 1 || F.rng(st) < 0.3) return { name: "无人问津", blocks: [{ k: "chat", with: "二手群", lines: [{ from: "泡面", text: it.name + "，诚心出，价格好说" }, { from: "网友", text: "图呢" }, { from: "网友", text: "这玩意也能卖？" }] }], ops: [["stat", "f", -2]], src: "fb" };
-  var p = Math.max(1, Math.round(lo + (hi - lo) * (0.3 + F.rng(st) * 0.5)));
-  return { name: "砍价大战", blocks: [{ k: "chat", with: "二手群", lines: [{ from: "泡面", text: it.name + "，" + Math.round(hi) + " 出" }, { from: "网友", text: p + "，行就来，不行拉倒" }, { from: "泡面", text: "行" }] }], ops: [["sell", it.uid, Math.min(p, Math.floor(it.value[1] * cap)), "二手群网友"]], src: "fb" };
+  var p = Math.max(1, Math.min(Math.floor(hi), Math.round(lo + (hi - lo) * (0.3 + F.rng(st) * 0.5))));
+  return { name: "砍价大战", blocks: [{ k: "chat", with: "二手群", lines: [{ from: "泡面", text: it.name + "，" + Math.round(hi) + " 出" }, { from: "网友", text: p + "，行就来，不行拉倒" }, { from: "泡面", text: "行" }] }], ops: [["sell", it.uid, p, "二手群网友"]], src: "fb" };
 }
 function backFallback(st, it, p) {
   var ok = F.rng(st) < (st.rel[p] >= 50 ? 0.8 : 0.5);
