@@ -124,7 +124,7 @@ function fallback(st, ctx) {
   st.fbSeen = st.fbSeen || {};
   var slot = R.SLOTS[st.slot];
   var pool = V6 ? (V6.pool || []).concat(V6.odd || []) : [];
-  var cand = pool.filter(function (e) { return !st.fbSeen[e.id] && (!e.slot || e.slot === slot || e.slot === "any" || (slot === "noon" && e.slot === "am") || (slot === "late" && e.slot === "pm")); });
+  var cand = pool.filter(function (e) { return !st.fbSeen[e.id] && (!e.slot || e.slot === slot || e.slot === "any" || (slot === "noon" && (e.slot === "am" || e.slot === "aft")) || (slot === "pm" && e.slot === "aft") || (slot === "late" && e.slot === "pm")); });
   for (var n = 0; n < 40 && cand.length; n++) {
     var ev = cand.splice(Math.floor(F.rng(st) * cand.length), 1)[0];
     var b = convert(ev, st); if (!b) continue;

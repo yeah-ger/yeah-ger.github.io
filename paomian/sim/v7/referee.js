@@ -8,12 +8,27 @@ function clamp(v, a, b) { return Math.max(a, Math.min(b, v)); }
 function r2(v) { return Math.round(v * 100) / 100; }
 
 function newGame(seed) {
-  var st = { v: 7, seed: seed == null ? (Math.random() * 1e9) | 0 : seed, day: 1, slot: 0, items: {}, rel: {}, mem: [], hooks: [], flags: {}, newToday: 0, log: [], titles: [], step: 0 };
+  var st = { v: 8, seed: seed == null ? (Math.random() * 1e9) | 0 : seed, day: 1, slot: 0, items: {}, rel: {}, mem: [], hooks: [], flags: {}, newToday: 0, log: [], titles: [], step: 0 };
   for (var k in R.START) st[k] = R.START[k];
+  st.goalLog = [];
   R.ITEMS.forEach(function (it) { st.items[it.uid] = { uid: it.uid, name: it.name, icon: it.icon, tags: it.tags.slice(), value: it.value.slice(), loc: it.loc, state: "ok", base: 1, hist: [] }; });
   for (var p in R.PEOPLE) st.rel[p] = R.REL0[p] || 40;
+  newDay(st);
   return st;
 }
+// 每天早上：清计数，发小目标
+function newDay(st) {
+  st.ds = { sp: 0, ea: 0, acts: 0, backs: 0, gave: 0, ate: 0, love0: st.love };
+  var lent = false, hand = false;
+  for (var u in st.items) { var l = st.items[u].loc; if (R.PEOPLE[l]) lent = true; if (l === "me") hand = true; }
+  var pool = R.GOALS.filter(function (g) { return (!g.need || (g.need === "lent" ? lent : g.need === "hand" ? hand : st.h >= 55)) && (!st.goal || st.goal.id !== g.id); });
+  var g = pool[Math.floor(rng(st) * pool.length)];
+  st.goal = { id: g.id, t: g.t, rt: g.rt };
+}
+function goalVal(st, g) { return g.kind === "h" ? st.h : g.kind === "love" ? st.love - st.ds.love0 : st.ds[g.kind]; }
+function goalProg(st) { if (!st.goal) return null; var g = R.GOALS.filter(function (x) { return x.id === st.goal.id; })[0]; var v = goalVal(st, g); return { t: g.t, v: Math.round(v * 100) / 100, target: g.v, ok: g.cmp === ">=" ? v >= g.v : v <= g.v, cmp: g.cmp, kind: g.kind, rt: g.rt }; }
+// 玩家主动用物品或找人
+function noteAct(st, kind) { st.ds.acts++; }
 function slotKey(st) { return st.day + "-" + R.SLOTS[st.slot]; }
 function label(st) { return "第 " + st.day + " 天 · " + R.LABEL[R.SLOTS[st.slot]]; }
 function idx(st) { return (st.day - 1) * R.SLOTS.length + st.slot; }
@@ -34,6 +49,7 @@ function ledger(st, ctx) {
   var due = st.hooks.filter(function (h) { return h.at <= idx(st); });
   var worldItems = []; for (var u2 in st.items) if (st.items[u2].loc === "world") worldItems.push({ uid: u2, name: st.items[u2].name });
   return {
+    玩家今日小目标: st.goal ? st.goal.t + "（可以偶尔给个机会，不必迁就）" : "",
     时间: label(st), 剩余段数: R.DAYS * R.SLOTS.length - idx(st) - 1,
     数值: { 钱: r2(st.m), 饱: Math.round(st.h), 面子: Math.round(st.f), 她: Math.round(st.love), 兄弟: Math.round(st.bro) },
     消耗品: { n: st.n, egg: st.egg },
@@ -175,17 +191,17 @@ function apply(st, ops, who) {
   (ops || []).forEach(function (o) {
     var t = o[0], it = st.items[o[1]];
     switch (t) {
-      case "money": st.m = r2(st.m + o[1]); rc.push({ k: "money", v: o[1], why: o[2] || "" }); break;
+      case "money": st.m = r2(st.m + o[1]); if (o[1] < 0) st.ds.sp = r2(st.ds.sp - o[1]); else st.ds.ea = r2(st.ds.ea + o[1]); rc.push({ k: "money", v: o[1], why: o[2] || "" }); break;
       case "stat": st[o[1]] = clamp(st[o[1]] + o[2], 0, 100); rc.push({ k: "stat", s: o[1], v: o[2] }); break;
       case "rel": st.rel[o[1]] = clamp(st.rel[o[1]] + o[2], 0, 100); rc.push({ k: "rel", p: o[1], v: o[2] }); if (R.PEOPLE[o[1]].dorm === 217) st.bro = clamp(st.bro + o[2] / 3, 0, 100); break;
-      case "buy": st.m = r2(st.m - o[3]); st[o[1]] += o[2]; rc.push({ k: "money", v: -o[3], why: "买" + R.STACK[o[1]].name + "×" + o[2] }); rc.push({ k: "stack", id: o[1], v: o[2] }); break;
-      case "eat": st[o[1]] -= o[2]; st.h = clamp(st.h + (o[1] === "n" ? 22 : 8) * o[2], 0, 100); rc.push({ k: "stack", id: o[1], v: -o[2], why: "吃了" }); rc.push({ k: "stat", s: "h", v: (o[1] === "n" ? 22 : 8) * o[2] }); break;
+      case "buy": st.m = r2(st.m - o[3]); st.ds.sp = r2(st.ds.sp + o[3]); st[o[1]] += o[2]; rc.push({ k: "money", v: -o[3], why: "买" + R.STACK[o[1]].name + "×" + o[2] }); rc.push({ k: "stack", id: o[1], v: o[2] }); break;
+      case "eat": st[o[1]] -= o[2]; if (o[1] === "n") st.ds.ate += o[2]; st.h = clamp(st.h + (o[1] === "n" ? 22 : 8) * o[2], 0, 100); rc.push({ k: "stack", id: o[1], v: -o[2], why: "吃了" }); rc.push({ k: "stat", s: "h", v: (o[1] === "n" ? 22 : 8) * o[2] }); break;
       case "useStack": st[o[1]] -= o[2]; rc.push({ k: "stack", id: o[1], v: -o[2] }); break;
       case "get": st[o[1]] += o[2]; rc.push({ k: "stack", id: o[1], v: o[2], why: o[3] ? o[3] + "给的" : "" }); break;
       case "giveStack": st[o[1]] -= o[2]; rc.push({ k: "stack", id: o[1], v: -o[2], why: "给了" + o[3] }); break;
-      case "give": it.loc = o[2]; it.hist.push(label(st) + " 给了" + o[2]); rc.push({ k: "move", uid: o[1], from: "me", to: o[2] }); break;
-      case "back": rc.push({ k: "move", uid: o[1], from: it.loc, to: "me" }); it.hist.push(label(st) + " 从" + it.loc + "那拿回"); it.loc = "me"; break;
-      case "sell": it.loc = "gone:sold"; st.m = r2(st.m + o[2]); it.hist.push(label(st) + " 卖给" + (o[3] || "别人") + " " + o[2] + " 元"); rc.push({ k: "move", uid: o[1], from: "me", to: "gone:sold", why: (o[3] || "") }); rc.push({ k: "money", v: o[2], why: "卖" + it.name }); break;
+      case "give": st.ds.gave++; it.loc = o[2]; it.hist.push(label(st) + " 给了" + o[2]); rc.push({ k: "move", uid: o[1], from: "me", to: o[2] }); break;
+      case "back": st.ds.backs++; rc.push({ k: "move", uid: o[1], from: it.loc, to: "me" }); it.hist.push(label(st) + " 从" + it.loc + "那拿回"); it.loc = "me"; break;
+      case "sell": it.loc = "gone:sold"; st.m = r2(st.m + o[2]); st.ds.ea = r2(st.ds.ea + o[2]); it.hist.push(label(st) + " 卖给" + (o[3] || "别人") + " " + o[2] + " 元"); rc.push({ k: "move", uid: o[1], from: "me", to: "gone:sold", why: (o[3] || "") }); rc.push({ k: "money", v: o[2], why: "卖" + it.name }); break;
       case "lose": rc.push({ k: "move", uid: o[1], from: it.loc, to: "gone:" + o[2] }); it.hist.push(label(st) + " " + GONE[o[2]]); it.loc = "gone:" + o[2]; break;
       case "find": it.loc = "me"; it.hist.push(label(st) + " 到手"); rc.push({ k: "move", uid: o[1], from: "world", to: "me" }); break;
       case "fix": case "break": it.state = t === "fix" ? "fixed" : "broken"; rc.push({ k: "state", uid: o[1], v: it.state }); break;
@@ -212,9 +228,17 @@ function choose(st, beat, c) {
 }
 // 进入下一段，返回结局或 null
 function advance(st) {
-  st.h = clamp(st.h - 4, 0, 100);
+  st.h = clamp(st.h - (R.HUNGER || 4), 0, 100);
   var end = judge(st, false); if (end) return end;
-  st.slot++; if (st.slot >= R.SLOTS.length) { st.slot = 0; st.day++; st.newToday = 0; }
+  st.slot++;
+  if (st.slot >= R.SLOTS.length) {
+    // 睡前结算小目标
+    var p = goalProg(st), res = null;
+    if (p) { res = { day: st.day, t: p.t, ok: p.ok, rt: p.rt, rc: [] }; if (p.ok) { var g = R.GOALS.filter(function (x) { return x.id === st.goal.id; })[0]; res.rc = apply(st, g.reward, []); } st.goalLog.push(res); }
+    st.lastGoal = res;
+    st.slot = 0; st.day++; st.newToday = 0;
+    if (st.day <= R.DAYS) newDay(st);
+  }
   if (st.day > R.DAYS) return judge(st, true);
   return null;
 }
@@ -231,6 +255,6 @@ function judge(st, final) {
 // 随时泡一包面（不占这一段），每段最多一次
 function canEat(st, k) { return st[k] > 0 && st.ateAt !== idx(st) + k; }
 function eatNow(st, k) { if (!canEat(st, k)) return null; st.ateAt = idx(st) + k; return apply(st, [["eat", k, 1]], []); }
-var API = { fateErrs: fateErrs, blocksText: blocksText, canEat: canEat, eatNow: eatNow, newGame: newGame, ledger: ledger, context: context, validate: validate, choose: choose, advance: advance, label: label, idx: idx, where: where, itemName: itemName, apply: apply, checkOps: checkOps, shadow: shadow, rng: rng, R: R };
+var API = { goalProg: goalProg, noteAct: noteAct, newDay: newDay, fateErrs: fateErrs, blocksText: blocksText, canEat: canEat, eatNow: eatNow, newGame: newGame, ledger: ledger, context: context, validate: validate, choose: choose, advance: advance, label: label, idx: idx, where: where, itemName: itemName, apply: apply, checkOps: checkOps, shadow: shadow, rng: rng, R: R };
 if (typeof module !== "undefined") module.exports = API; else root.REF = API;
 })(this);

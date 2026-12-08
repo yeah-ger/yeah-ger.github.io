@@ -10,9 +10,9 @@
 :root{--bg1:#3a2615;--bg2:#1b130c;--paper:#f6eedf;--ink:#2b1d12;--mute:#8a7560;--red:#c8402c;--gold:#e7a93b;--pink:#e0607e;--blue:#4f7fb8;--green:#95ec69;--line:#e2d4bc;--serif:"Noto Serif SC","Songti SC","STSong",serif}
 body[data-slot="0"]{--bg1:#6b4a2a;--bg2:#24180e}
 body[data-slot="1"]{--bg1:#8a6a34;--bg2:#2a1d10}
-body[data-slot="2"]{--bg1:#7a5a3a;--bg2:#2a1a12}
-body[data-slot="3"]{--bg1:#1f2a44;--bg2:#0d0f18}
-body[data-slot="4"]{--bg1:#121629;--bg2:#05060b}
+body[data-slot="2"]{--bg1:#3a2a44;--bg2:#120d18}
+body[data-slot="3"]{--bg1:#121629;--bg2:#05060b}
+body{transition:background 1.2s}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none}
 html,body{margin:0;color:var(--ink);font:16px/1.7 -apple-system,"PingFang SC","Microsoft YaHei",sans-serif}
 html{background:#120c07}
@@ -141,7 +141,13 @@ body.hungry::after{opacity:1;animation:vig 1.6s ease-in-out infinite}
 .receipt .ft{text-align:center;color:#888;font-size:12px;margin-top:8px}
 /* banner */
 .banner{position:fixed;left:50%;top:calc(64px + env(safe-area-inset-top));width:min(560px,calc(100vw - 20px));transform:translate(-50%,-260%);background:rgba(250,250,250,.94);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);color:#111;border-radius:16px;padding:9px 12px;display:flex;gap:10px;align-items:center;z-index:30;box-shadow:0 10px 30px -10px rgba(0,0,0,.6);transition:transform .45s cubic-bezier(.2,1.2,.4,1);pointer-events:none}
-.banner.on{transform:translate(-50%,0)}
+.banner{visibility:hidden;transition:transform .35s cubic-bezier(.2,.9,.3,1.2),visibility 0s .35s}.banner.on{transform:translate(-50%,0);visibility:visible;transition:transform .35s cubic-bezier(.2,.9,.3,1.2)}
+.goal{display:flex;align-items:center;gap:6px;margin-top:8px;font-size:12px;color:#e8d6b6;background:#3a2a1b;border-radius:10px;padding:5px 9px;cursor:pointer}
+.goal b{font-weight:600;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.goal em{font-style:normal;font-variant-numeric:tabular-nums;color:#c8b48f}
+.goal.ok{background:#1f3a2a;color:#b9f0c4}.goal.ok em{color:#b9f0c4}
+.goal.ping{animation:glowC .8s 2}
+.receipt .gl{margin:6px 0;padding:6px 8px;border:1px dashed #999;border-radius:6px;font-size:13px}.receipt .gl.ok{border-color:#2a8a4a;color:#2a7a42}
 .banner .ic{width:34px;height:34px;border-radius:9px;display:grid;place-items:center;font-size:18px;background:#1677ff;color:#fff;flex:none}
 .banner .tx{font-size:13px;line-height:1.35;flex:1}
 .banner .tx b{display:block;font-size:12px;color:#666;font-weight:500}
@@ -203,12 +209,12 @@ body{padding-bottom:calc(84px + env(safe-area-inset-bottom))}
 <div class="banner" id="banner"><div class="ic">支</div><div class="tx"><b></b><span></span></div><div class="amt"></div></div>
 <div class="toast" id="toast"></div>
 <div class="dock off" id="dock" hidden><button id="dItem">🎒 物品<small>用、送、给人看</small></button><button id="dPpl">👥 找人<small>聊、要东西、要回来</small></button></div>
-<script src="../story.js?v=7.2"></script>
-<script src="../chem.js?v=7.2"></script>
-<script src="../ext.js?v=7.2"></script>
-<script src="rules.js?v=7.2"></script>
-<script src="referee.js?v=7.2"></script>
-<script src="director.js?v=7.2"></script>
+<script src="../story.js?v=7.3"></script>
+<script src="../chem.js?v=7.3"></script>
+<script src="../ext.js?v=7.3"></script>
+<script src="rules.js?v=7.3"></script>
+<script src="referee.js?v=7.3"></script>
+<script src="director.js?v=7.3"></script>
 <script>
 (function(){
 var S=window.STORY,F=window.REF,D=window.DIRECTOR,R=window.RULES;
@@ -226,13 +232,35 @@ function yuan(v){return (v<0?"-":"")+"¥"+Math.abs(v).toFixed(2)}
 function dex(){try{return JSON.parse(localStorage.getItem(DEX)||"[]")}catch(e){return[]}}
 function got(){try{return JSON.parse(localStorage.getItem(GOT)||"[]")}catch(e){return[]}}
 function save(){try{st?localStorage.setItem(KEY,JSON.stringify(st)):localStorage.removeItem(KEY)}catch(e){}}
-function load(){try{var s=JSON.parse(localStorage.getItem(KEY)||"null");return s&&s.v===7?s:null}catch(e){return null}}
+function load(){try{var s=JSON.parse(localStorage.getItem(KEY)||"null");return s&&s.v===8&&s.ds?s:null}catch(e){return null}}
 function pick(a){return a[Math.floor(Math.random()*a.length)]}
 /* ---------- 声音 ---------- */
-var ac=null,sndOn=localStorage.getItem(SND)!=="0";
-function tone(f,d,t,v,when){if(!sndOn)return;try{ac=ac||new(window.AudioContext||window.webkitAudioContext)();var o=ac.createOscillator(),g=ac.createGain(),t0=ac.currentTime+(when||0);o.type=t||"sine";o.frequency.setValueAtTime(f,t0);g.gain.setValueAtTime(v||.06,t0);g.gain.exponentialRampToValueAtTime(.0001,t0+d);o.connect(g);g.connect(ac.destination);o.start(t0);o.stop(t0+d)}catch(e){}}
-var sfx={tap:function(){tone(520,.06,"triangle",.05)},coin:function(){tone(988,.08,"square",.03);tone(1319,.18,"square",.03,.07)},pay:function(){tone(660,.08,"sine",.05);tone(440,.16,"sine",.05,.08)},bad:function(){tone(180,.25,"sawtooth",.04)},good:function(){tone(523,.1,"triangle",.05);tone(659,.1,"triangle",.05,.08);tone(784,.18,"triangle",.05,.16)},msg:function(){tone(1200,.05,"sine",.03)},key:function(){tone(1800+Math.random()*400,.015,"square",.008)},unlock:function(){tone(700,.06,"sine",.04);tone(1050,.1,"sine",.04,.05)},stamp:function(){tone(90,.3,"square",.08)}};
-
+var ac=null,sndOn=localStorage.getItem(SND)!=="0",mg=null,nb=null;
+function A(){if(!sndOn)return null;try{if(!ac){ac=new(window.AudioContext||window.webkitAudioContext)();mg=ac.createGain();mg.gain.value=.9;var cp=ac.createDynamicsCompressor();mg.connect(cp);cp.connect(ac.destination);var n=ac.sampleRate,b=ac.createBuffer(1,n,n),d=b.getChannelData(0);for(var i=0;i<n;i++)d[i]=Math.random()*2-1;nb=b}if(ac.state==="suspended")ac.resume();return ac}catch(e){return null}}
+["touchstart","mousedown","keydown"].forEach(function(ev){addEventListener(ev,function u(){A();removeEventListener(ev,u,true)},true)});
+function tone(f,d,t,v,when,f2){var a=A();if(!a)return;var o=a.createOscillator(),g=a.createGain(),t0=a.currentTime+(when||0);o.type=t||"sine";o.frequency.setValueAtTime(f,t0);if(f2)o.frequency.exponentialRampToValueAtTime(f2,t0+d);g.gain.setValueAtTime(.0001,t0);g.gain.exponentialRampToValueAtTime(v||.06,t0+.008);g.gain.exponentialRampToValueAtTime(.0001,t0+d);o.connect(g);g.connect(mg);o.start(t0);o.stop(t0+d+.02)}
+function noise(d,type,f1,f2,v,when,q){var a=A();if(!a)return;var s=a.createBufferSource(),fl=a.createBiquadFilter(),g=a.createGain(),t0=a.currentTime+(when||0);s.buffer=nb;fl.type=type||"bandpass";fl.Q.value=q||1;fl.frequency.setValueAtTime(f1,t0);if(f2)fl.frequency.exponentialRampToValueAtTime(f2,t0+d);g.gain.setValueAtTime(.0001,t0);g.gain.exponentialRampToValueAtTime(v||.05,t0+d*.2);g.gain.exponentialRampToValueAtTime(.0001,t0+d);s.connect(fl);fl.connect(g);g.connect(mg);s.start(t0,Math.random()*.5);s.stop(t0+d+.02)}
+var sfx={
+ tap:function(){tone(620,.05,"triangle",.05,0,420)},
+ coin:function(){tone(988,.07,"square",.025);tone(1319,.22,"square",.025,.06)},
+ pay:function(){tone(880,.07,"sine",.05);tone(660,.07,"sine",.045,.07);tone(440,.18,"sine",.04,.14)},
+ bad:function(){tone(220,.3,"sawtooth",.035,0,110);noise(.25,"lowpass",400,120,.05)},
+ good:function(){[523,659,784].forEach(function(f,i){tone(f,.14,"triangle",.045,i*.07)})},
+ goal:function(){[523,659,784,1047].forEach(function(f,i){tone(f,.2,"triangle",.05,i*.08)});tone(1568,.4,"sine",.03,.32)},
+ msg:function(){tone(1175,.08,"sine",.035);tone(1568,.12,"sine",.03,.06)},
+ key:function(){noise(.018,"highpass",3000+Math.random()*2000,0,.02)},
+ unlock:function(){noise(.12,"highpass",2500,6000,.04);tone(700,.06,"sine",.035,.04);tone(1050,.1,"sine",.035,.09)},
+ stamp:function(){tone(90,.3,"square",.07,0,50);noise(.2,"lowpass",900,200,.12)},
+ slurp:function(){noise(.42,"bandpass",500,2600,.09,0,4);noise(.3,"bandpass",700,3000,.07,.32,5)},
+ crack:function(){noise(.05,"highpass",1800,0,.12);noise(.15,"lowpass",600,200,.05,.05)},
+ whoosh:function(){noise(.22,"bandpass",300,1800,.025,0,.8)},
+ pop:function(){tone(320,.12,"sine",.06,0,960)},
+ drop:function(){tone(700,.18,"triangle",.045,0,180)},
+ dice:function(){for(var i=0;i<6;i++)noise(.03,"bandpass",1200+Math.random()*1500,0,.08,i*.055+Math.random()*.02,3)},
+ print:function(){for(var i=0;i<14;i++)tone(1400+(i%2)*200,.018,"square",.012,i*.035)},
+ heart:function(){tone(70,.12,"sine",.14,0,45);tone(70,.12,"sine",.1,.18,45)},
+ load:function(){tone(440,.08,"sine",.015,0,520)}
+};
 /* ---------- 小部件 ---------- */
 var tt;function toast(t){var el=document.getElementById("toast");el.textContent=t;el.classList.add("on");clearTimeout(tt);tt=setTimeout(function(){el.classList.remove("on");setTimeout(function(){if(!el.classList.contains("on"))el.textContent=""},350)},2000)}
 var bq=[],bbusy=false;
@@ -247,7 +275,8 @@ function buildHud(){
   app.innerHTML="";
   hud=$('<div class="hud"><div class="hrow"><div class="day"></div><div class="money"></div><div class="inv"><span data-k="n">🍜<b class="nv"></b></span><button class="snd" aria-label="声音"></button></div></div><div class="bars">'+
   ['h:饱:','f:面子:','love:她:love','bro:兄弟:bro'].map(function(x){x=x.split(":");return'<div data-k="'+x[0]+'"><em>'+x[1]+'</em><span class="bar '+x[2]+'"><s></s><i></i></span><b></b></div>'}).join("")+
-  '</div><div class="hfoot"><div class="track">'+'<i></i>'.repeat(7)+'</div><div class="chips"></div></div></div>');
+  '</div><div class="hfoot"><div class="track">'+'<i></i>'.repeat(7)+'</div><div class="chips"></div></div><div class="goal"><span>🎯</span><b></b><em></em></div></div>');
+  hud.querySelector(".goal").onclick=function(){var g=F.goalProg(st);if(g)toast("🎯 "+g.t+"，完成奖励："+g.rt)};
   app.appendChild(hud);shownM=st.m;
   hud.querySelector('[data-k="n"]').onclick=function(){eat("n")};
   var sb=hud.querySelector(".snd");sb.textContent=sndOn?"🔊":"🔇";
@@ -275,6 +304,8 @@ function updHud(silent){
   if(st.m<20)ch.push(["赤贫","bad"]);
   if(!ch.length)ch.push(["还行",""]);
   hud.querySelector(".chips").innerHTML=ch.slice(0,2).map(function(c){return'<span class="'+c[1]+'">'+c[0]+'</span>'}).join("");
+  var gp=F.goalProg(st),ge=hud.querySelector(".goal");
+  if(gp){ge.hidden=false;ge.querySelector("b").textContent=gp.t;ge.querySelector("em").textContent=gp.ok?"✓":(gp.kind==="sp"?"已花 ¥"+gp.v:gp.kind==="h"?gp.v+"/"+gp.target:gp.kind==="ate"?"吃了 "+gp.v:gp.kind==="love"?(gp.v>0?"+":"")+gp.v+"/"+gp.target:gp.v+"/"+gp.target);var was=ge.classList.contains("ok");ge.classList.toggle("ok",gp.ok&&gp.cmp===">=");if(!silent&&gp.ok&&gp.cmp===">="&&!was){ge.classList.remove("ping");void ge.offsetWidth;ge.classList.add("ping");sfx.goal();toast("🎯 小目标达成，睡前领奖："+gp.rt)}}else ge.hidden=true;
   document.body.dataset.slot=String(st.slot);
   document.body.classList.toggle("hungry",st.h<25);
   if(!silent&&prev){
@@ -340,7 +371,7 @@ function render(box,text,done){
 function swap(build){
   var all=app.querySelectorAll(".card,.lock,.receipt"),old=all[all.length-1],f=app.querySelector(".foot");if(f)f.remove();
   function go(){[].forEach.call(app.querySelectorAll(".card,.lock,.receipt"),function(x){x.remove()});var c=build();app.appendChild(c);var y=hud?hud.getBoundingClientRect().bottom:0;if(window.scrollY>40)window.scrollTo({top:0,behavior:reduce?"auto":"smooth"});return c}
-  if(old&&!reduce){old.classList.add("out");return new Promise(function(r){setTimeout(function(){r(go())},old.classList.contains("lock")?430:190)})}
+  if(old&&!reduce){old.classList.add("out");if(!old.classList.contains("lock"))sfx.whoosh();return new Promise(function(r){setTimeout(function(){r(go())},old.classList.contains("lock")?430:190)})}
   return Promise.resolve(go());
 }
 /* ---------- 锁屏 ---------- */
@@ -363,6 +394,7 @@ function lockScreen(then){
   if(st.h<30)cond.push(["健康","检测到你的心率偏低，要不要吃点东西"]);
   if(st.f<30)cond.push(["表白墙","有人在投稿里提到了你"]);
   if(cond.length)list.push(pick(cond));
+  if(st.goal)list.splice(1,0,["日历","今日小目标："+st.goal.t]);
   var pool=NTF.slice();while(list.length<3){var x=pool.splice(Math.floor(Math.random()*pool.length),1)[0];list.push([x[0],x[1].replace("{left}",8-d)])}
   swap(function(){
     var c=$('<div class="lock '+(st.slot===0?"am":"")+'"><div class="dt">12 月 '+(d+6)+' 日 '+WEEK[d-1]+' · '+pick(WEATHER)+'</div><div class="tm">'+clockOf(0)+'</div>'+
@@ -385,8 +417,9 @@ function receipt(then){
       '<div class="r"><span>泡面消耗</span><span>'+L.ate+' 包</span></div><div class="r"><span>面子变动</span><span>'+(df>0?"+":"")+df+'</span></div>'+
       '<div class="r"><span>她</span><span>'+(st.flags.single?"已离开":Math.round(st.love-d0.love)>=0?"+"+Math.round(st.love-d0.love):Math.round(st.love-d0.love))+'</span></div><hr>'+
       '<div class="r tot"><span>余额</span><span>'+yuan(st.m)+'</span></div><div class="r"><span>库存</span><span>泡面 '+st.n+' · 鸡蛋 '+st.egg+'</span></div>'+
+      (st.lastGoal?'<div class="gl'+(st.lastGoal.ok?' ok':'')+'">'+(st.lastGoal.ok?'✅ ':'❌ ')+esc(st.lastGoal.t)+(st.lastGoal.ok?'　'+esc(st.lastGoal.rt):'　没完成')+'</div>':'')+
       '<div class="ft">'+pick(FOOT)+'<br>距离生活费到账还有 '+(8-st.day)+' 天</div><div class="choices"><button class="btn pri">睡觉</button></div></div>');
-    var b=c.querySelector("button"),t0=Date.now();
+    var b=c.querySelector("button"),t0=Date.now();sfx.print();if(st.lastGoal&&st.lastGoal.ok)setTimeout(sfx.goal,700);
     b.onclick=function(e){if(Date.now()-t0<400||b.dataset.go)return;b.dataset.go=1;sfx.tap();ripple(b,e);then()};
     return c;
   });
@@ -420,7 +453,7 @@ function eat(k){
   if(!st||busy)return;
   var rc=F.eatNow(st,k);
   if(!rc){toast(st[k]>0?"这一段已经吃过了":"没有"+R.STACK[k].name+"了");return}
-  st.led.ate+=k==="n"?1:0;sfx.good();toast(k==="n"?"🍜 吸溜。饱 +22":"🥚 生吞了一个蛋。饱 +8");updHud();save();
+  st.led.ate+=k==="n"?1:0;(k==="n"?sfx.slurp:sfx.crack)();toast(k==="n"?"🍜 吸溜。饱 +22":"🥚 生吞了一个蛋。饱 +8");updHud();save();
 }
 function bagSheetOld(){
   if(!st)return;sfx.tap();
@@ -434,6 +467,7 @@ function bagSheetOld(){
 }
 var busy=false;
 function loading(tag){
+  if(st&&st.h<25)sfx.heart();
   return swap(function(){return $('<div class="card"><div class="tag"><span>'+esc(tag)+'</span></div><div class="story"><div class="chat"><div class="msg typing"><div class="av" style="background:#999">…</div><div class="bd"><div class="bb">···</div></div></div></div><p class="wait">'+pick(["217 的灯还亮着……","有人在敲门……","手机震了一下……","楼道里有动静……","你听见有人喊你的外号……"])+'</p></div></div>')});
 }
 function receiptsFx(rc,label){
@@ -443,7 +477,7 @@ function receiptsFx(rc,label){
     else if(x.k==="stat"){floatAt(x.s,x.v);fx.push([N[x.s]+" "+(x.v>0?"+":"")+x.v,x.v]);if(x.v<=-8)bad++;if(x.v>=8&&x.s!=="h")good++}
     else if(x.k==="rel")fx.push([x.p+" "+(x.v>0?"+":"")+x.v,x.v]);
     else if(x.k==="stack"){floatAt(x.id,x.v);if(x.id==="n"&&x.v<0)st.led.ate+=-x.v;fx.push([R.STACK[x.id].name+" "+(x.v>0?"+":"")+x.v+(x.why?"（"+x.why+"）":""),x.v])}
-    else if(x.k==="move"){var nm=itemLabel(x.uid);fx.push([nm+" → "+locText(x.to),x.to==="me"?1:-1]);if(x.to==="me")toast("🎒 "+nm+" 到手了")}
+    else if(x.k==="move"){var nm=itemLabel(x.uid);fx.push([nm+" → "+locText(x.to),x.to==="me"?1:-1]);if(x.to==="me"){toast("🎒 "+nm+" 到手了");setTimeout(sfx.pop,250)}else setTimeout(sfx.drop,250)}
     else if(x.k==="state")fx.push([itemLabel(x.uid)+(x.v==="fixed"?" 修好了":" 坏了"),x.v==="fixed"?1:-1]);
     else if(x.k==="new"){fx.push(["新东西："+x.name,1]);setTimeout(function(){sfx.good();toast("📦 新物品："+x.name)},500)}
   });
@@ -493,7 +527,7 @@ function play(pre){
           b.onclick=function(e){if(box.dataset.done||Date.now()-shownAt<400)return;box.dataset.done=1;dockOn(false);cur=null;sfx.tap();ripple(b,e);b.classList.add("picked");box.classList.add("chosen");
             setTimeout(function(){
               var res=F.choose(st,beat,ch),fx=receiptsFx(res.receipts,ch.t);updHud();
-              var dice=ch.gamble?'<div class="dice"><b>🎲</b>'+(res.won?"运气不错":"手气一般")+'</div>':"";
+              if(ch.gamble)sfx.dice();var dice=ch.gamble?'<div class="dice"><b>🎲</b>'+(res.won?"运气不错":"手气一般")+'</div>':"";
               var nx=proceed();showResult(tag,dice,blocksToText(res.blocks),fx,nx);
             },reduce?0:260)};
           box.appendChild(b);
@@ -552,7 +586,7 @@ function fire(item,p,kind){
   if(!cur)return;var c0=cur;cur=null;dockOn(false);c0.box.dataset.done=1;
   var tag=c0.tag;busy=true;loading(tag);
   D.act(st,c0.ctx,item,p,{kind:kind}).then(function(r){
-    busy=false;var rc=F.apply(st,r.ops,r.who);
+    busy=false;var rc=F.apply(st,r.ops,r.who);F.noteAct(st);
     var what=(kind==="back"?"找"+p+"要回":p?"把":"")+(item?itemLabel(item).slice(2):"")+(kind==="back"?"":p?(item?"给"+p+"看":"喊来"+p):(item?"自己用了":""));
     if(!item&&p)what="喊来"+p;
     st.log.push({at:F.label(st),t:what});st.mem.push(F.label(st)+"："+what+"，"+(r.name||""));
@@ -568,8 +602,8 @@ function title(){
   app.innerHTML="";st=null;dockEl.hidden=true;document.body.dataset.slot="3";document.body.classList.remove("hungry");
   var g=got(),saved=load();
   app.appendChild($('<div class="title"><div class="bowl">🍜</div><h1>泡面生存模拟器</h1><p>200 块 · 7 天 · 5 包泡面 · 10 个室友 · 每一局都不一样</p></div>'));
-  var c=$('<div class="card"><div class="tag"><span>怎么玩</span><span>AI 版 · 内测</span></div><div class="story" style="min-height:0"><p>你是泡面，住 217。生活费七天后才到。每天五段，每一段发生什么，由 AI 现场写，这一局你遇到的事，下一局不会再遇到。</p></div>'+
-  '<div class="how"><div><b>🍜 饱</b>点顶上的面随时吃</div><div><b>😎 面子</b>归零会社死</div><div><b>💗 她</b>太低会出事</div><div><b>🤝 兄弟</b>217 的人缘</div></div><div class="story" style="min-height:0;font-size:14px"><p>每段都能「掏东西」或「喊人」，人和东西凑一起会起化学反应。东西不会凭空消失：送出去、借出去、被没收，都记在 🎒 里，借出去的还能要回来。</p></div>'+
+  var c=$('<div class="card"><div class="tag"><span>怎么玩</span><span>AI 版 · 内测</span></div><div class="story" style="min-height:0"><p>你是泡面，住 217。生活费七天后才到。每天四段，每一段发生什么，由 AI 现场写，这一局你遇到的事，下一局不会再遇到。</p></div>'+
+  '<div class="how"><div><b>🍜 饱</b>点顶上的面随时吃</div><div><b>😎 面子</b>归零会社死</div><div><b>💗 她</b>太低会出事</div><div><b>🤝 兄弟</b>217 的人缘</div></div><div class="story" style="min-height:0;font-size:14px"><p>底部「物品」「找人」随时能用，每天还有一个小目标，人和东西凑一起会起化学反应。东西不会凭空消失：送出去、借出去、被没收，都记在 🎒 里，借出去的还能要回来。</p></div>'+
   '<div class="choices">'+(saved?'<button class="btn pri" id="cont">继续 · '+F.label(saved)+'</button><button class="btn" id="go">重新开始</button>':'<button class="btn pri" id="go">开始挨饿</button>')+'</div>'+
   (g.length?'<div class="tag" style="margin-top:20px"><span>已解锁结局 '+g.length+' / '+R.ENDINGS.length+'</span><span>化学图鉴 '+dex().length+'</span></div><div class="coll">'+coll(g)+'</div>':'')+'</div>');
   app.appendChild(c);
