@@ -44,7 +44,7 @@ function act(st, ctx, item, person, opt) {
   var it = item ? (R.STACK[item] ? { uid: item, name: R.STACK[item].name, tags: ["食物", "硬通货"] } : st.items[item]) : null;
   var led = F.ledger(st, { who: who, places: ctx.places, tension: "玩家动作" });
   var kind = opt && opt.kind;
-  var a = { 动作: kind === "back" ? "泡面找" + person + "要回" + it.name + "（现在在" + person + "那）" : it && person ? "泡面掏出" + it.name + "给" + person + "看" : it ? "泡面自己用" + it.name : "泡面把" + person + "喊过来聊聊",
+  var a = { 动作: kind === "sell" ? "泡面把" + it.name + "挂到二手群里卖（东西值 " + it.value[0] + " 到 " + it.value[1] + " 元" + (it.state === "broken" ? "，但坏了" : it.state === "fixed" ? "，修过" : "") + "）" : kind === "back" ? "泡面找" + person + "要回" + it.name + "（现在在" + person + "那）" : it && person ? "泡面掏出" + it.name + "给" + person + "看" : it ? "泡面自己用" + it.name : "泡面把" + person + "喊过来聊聊",
     东西: it ? { uid: it.uid, name: it.name, tags: it.tags, 现在在: it.loc ? F.where(st, it) : "泡面手里" } : null, 人: person || null };
   function check(r) {
     if (!r || !Array.isArray(r.blocks) || !Array.isArray(r.ops)) return ["格式不对"];
@@ -54,15 +54,17 @@ function act(st, ctx, item, person, opt) {
     if (it && !R.STACK[it.uid]) {
       var f = r.item_to;
       if (!f) e.push("缺少 item_to：" + it.name + " 最后在哪");
-      else if (f !== "me" && !R.PEOPLE[f] && ["lost", "used", "confiscated", "eaten"].indexOf(f) < 0) e.push("item_to 只能是 me、人名、lost、used、confiscated");
+      else if (f !== "me" && f !== "sold" && !R.PEOPLE[f] && ["lost", "used", "confiscated", "eaten"].indexOf(f) < 0) e.push("item_to 只能是 me、人名、sold、lost、used、confiscated");
+      else if (f === "sold" && (it.loc !== "me" || !(r.price >= 0))) e.push(it.loc !== "me" ? it.name + "不在泡面手里，卖不了" : "卖掉要给 price");
       else { r.ops = r.ops.filter(function (o) { return !(typeof o[1] === "string" && o[1] === it.uid && ["give", "lose", "sell", "back"].indexOf(o[0]) >= 0); });
-        if (f !== it.loc) { if (it.loc !== "me") r.ops.push(["back", it.uid]); if (f !== "me") r.ops.push(R.PEOPLE[f] ? ["give", it.uid, f] : ["lose", it.uid, f]); } }
+        if (f === "sold") { var cap = (it.state === "fixed" ? 1.25 : it.state === "broken" ? 0.5 : 1) * it.value[1]; r.ops = r.ops.filter(function (o) { return !(o[0] === "money" && o[1] > 0); }); r.ops.push(["sell", it.uid, Math.min(Math.round(r.price), Math.floor(cap)), String(r.buyer || "二手群网友").slice(0, 8)]); }
+        else if (f !== it.loc) { if (it.loc !== "me") r.ops.push(["back", it.uid]); if (f !== "me") r.ops.push(R.PEOPLE[f] ? ["give", it.uid, f] : ["lose", it.uid, f]); } }
     }
     e = e.concat(F.fateErrs(st, txt, r.ops));
     e = e.concat(F.checkOps(st, r.ops, who.concat(r.item_to && R.PEOPLE[r.item_to] ? [r.item_to] : []), F.shadow(st)));
     return e;
   }
-  if (opt && opt.offline) { var f = kind === "back" ? backFallback(st, it, person) : actFallback(st, who, it, person); f.who = who; return Promise.resolve(f); }
+  if (opt && opt.offline) { var f = kind === "sell" ? sellFallback(st, it) : kind === "back" ? backFallback(st, it, person) : actFallback(st, who, it, person); f.who = who; return Promise.resolve(f); }
   var tries = 0;
   function go(fix) {
     tries++;
@@ -72,7 +74,7 @@ function act(st, ctx, item, person, opt) {
       r.src = "ai"; r.who = who.concat(r.item_to && R.PEOPLE[r.item_to] && who.indexOf(r.item_to) < 0 ? [r.item_to] : []); return r;
     });
   }
-  return go(null).catch(function () { var r = kind === "back" ? backFallback(st, it, person) : actFallback(st, who, it, person); r.who = who; return r; });
+  return go(null).catch(function () { var r = kind === "sell" ? sellFallback(st, it) : kind === "back" ? backFallback(st, it, person) : actFallback(st, who, it, person); r.who = who; return r; });
 }
 
 // ---------- 兜底：v6 预写剧情改写成 v7 剧本 ----------
@@ -135,6 +137,12 @@ function fallback(st, ctx) {
   return { title: "发呆", who: [], blocks: [{ k: "narr", text: "什么也没发生。你躺在床上，看着天花板上那块水渍，它越看越像一碗面。" }],
     choices: [{ t: "睡一会儿", outcome: { blocks: [{ k: "narr", text: "你睡着了。梦里也在算钱。" }], ops: [["stat", "h", 2]] } },
       { t: "刷手机", outcome: { blocks: [{ k: "narr", text: "你刷到一个视频：《大学生如何月入过万》。你点了收藏，然后又刷了一个小时。" }], ops: [["stat", "f", -1]] } }] };
+}
+function sellFallback(st, it) {
+  var cap = (it.state === "fixed" ? 1.25 : it.state === "broken" ? 0.5 : 1), lo = it.value[0] * cap, hi = it.value[1] * cap;
+  if (hi < 1 || F.rng(st) < 0.3) return { name: "无人问津", blocks: [{ k: "chat", with: "二手群", lines: [{ from: "泡面", text: it.name + "，诚心出，价格好说" }, { from: "网友", text: "图呢" }, { from: "网友", text: "这玩意也能卖？" }] }], ops: [["stat", "f", -2]], src: "fb" };
+  var p = Math.max(1, Math.round(lo + (hi - lo) * (0.3 + F.rng(st) * 0.5)));
+  return { name: "砍价大战", blocks: [{ k: "chat", with: "二手群", lines: [{ from: "泡面", text: it.name + "，" + Math.round(hi) + " 出" }, { from: "网友", text: p + "，行就来，不行拉倒" }, { from: "泡面", text: "行" }] }], ops: [["sell", it.uid, Math.min(p, Math.floor(it.value[1] * cap)), "二手群网友"]], src: "fb" };
 }
 function backFallback(st, it, p) {
   var ok = F.rng(st) < (st.rel[p] >= 50 ? 0.8 : 0.5);
