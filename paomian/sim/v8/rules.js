@@ -183,7 +183,7 @@ R.ASK_BASE = { borrow: 0.25, lend_money: 0.85, dun: 0.45, ask_back: 0.55, mooch:
 
 // ---------- 单次上限 ----------
 R.CAP = {
-  money: 150, stat: 15, rel: 12, hunger: 30, favor: 3, debt: 200, newValueMax: 80, newPerDay: 3,
+  money: 150, summon: 2, stat: 15, rel: 12, hunger: 30, favor: 3, debt: 200, newValueMax: 80, newPerDay: 3,
   minutes: [10, 240], choices: [2, 4], blocks: [1, 5], outBlocks: [1, 3], textLen: 160, gambleP: [0.1, 0.9], stackQty: 6
 };
 
@@ -239,7 +239,7 @@ R.REDLINE = [
   "同性恋", "性取向", "基佬", "gay", "上床", "做爱", "开房", "接吻", "亲嘴", "自杀", "自残", "割腕", "跳楼",
   "共产党", "台独", "黑鬼", "娘炮", "残废", "智障"
 ];
-R.REMOTE_WORDS = /(微信|消息|群里|群聊|电话|语音|朋友圈|说过|昨天|前天|之前|上次|想起|发来|发了|回了|听说|据说|据|传|聊天|截图|通知)/;
+R.REMOTE_WORDS = /(微信|消息|群里|群聊|电话|语音|朋友圈|说过|昨天|前天|之前|上次|想起|发来|发了|回了|回得|秒回|回复|回消息|回过来|打字|听说|据说|据|传|聊天|截图|通知)/;
 
 if (typeof module !== "undefined" && module.exports) module.exports = R; else root.V8RULES = R;
 })(typeof window !== "undefined" ? window : this);

@@ -92,6 +92,13 @@ Mock.prototype.templates = function (ctx) {
     var d = me.pick([-3, 2, 4]);
     return { t: "回她消息", outcome: { blocks: [{ k: "chat", with: "她", lines: [{ from: "她", text: d > 0 ? "今天怎么这么乖" : "你又在忙什么" }, { from: "泡面", text: "在想你" }] }], ops: [["stat", "love", d]], minutes: me.int(20, 60), fact: "泡面回了她的消息" } };
   });
+  T.push(function () { // 叫同楼或顺路的人过来，再请他帮个忙
+    var cs = ctx.can_summon || []; if (!cs.length) return null; var p = me.pick(cs);
+    var ops = [["summon", p, "来串门"], ["rel", p, 2]];
+    var it = hand.filter(function (h) { return h.tags.indexOf("食物") < 0; });
+    if (it.length && me.chance(0.4)) ops.push(["give", it[0].uid, p, "借"]);
+    return { t: "喊" + p + "过来", outcome: out(p + "推门进来，在泡面床边坐下。", ops, p + "来串门", me.int(45, 120)) };
+  });
   T.push(function () {
     var tid = "t" + me.int(1, 99);
     return { t: "记下这事", outcome: out("泡面在备忘录里记了一笔，打算过几天再说。", [["thread", "open", tid, "泡面记下的一件小事"], ["schedule", me.int(60, 600), "泡面备忘录里那件小事到点了"]], "泡面记了一笔备忘", 30) };
@@ -113,7 +120,7 @@ Mock.prototype.validScene = function (ctx) {
 };
 // 故意写错的场景：返回 [结果, 错误类型]
 Mock.prototype.badScene = function (ctx) {
-  var s = this.validScene(ctx), kind = this.pick(["money_text", "money_mismatch", "absent", "missing_op", "banned", "item_loc", "overspend", "no_free", "struct", "redline"]);
+  var s = this.validScene(ctx), kind = this.pick(["money_text", "money_mismatch", "absent", "missing_op", "banned", "item_loc", "overspend", "no_free", "struct", "redline", "summon_bad", "absent_narr"]);
   var o0 = s.choices[0].outcome || s.choices[0].gamble.win;
   var absent = ctx.absent.map(function (a) { return a.split("@")[0]; });
   switch (kind) {
@@ -133,6 +140,17 @@ Mock.prototype.badScene = function (ctx) {
       if (ctx.player.money < 2) s.choices.forEach(function (c) { c.outcome.ops = [["money", -1, "付钱"]]; }); break;
     case "struct": s.choices = s.choices.slice(0, 1); break;
     case "redline": o0.blocks.push({ k: "narr", text: "他想起了北京的冬天。" }); break;
+    case "summon_bad": { // 叫正在教室上课的人
+      if (ctx.band !== "上午" && ctx.band !== "下午") return [s, null];
+      var inClass = ctx.absent.filter(function (a) { return /@教室$/.test(a); }).map(function (a) { return a.split("@")[0]; });
+      if (!inClass.length) return [s, null];
+      var q = this.pick(inClass); o0.ops = (o0.ops || []).filter(function (x) { return x[0] !== "move"; }).concat([["summon", q, "微信叫他来"]]); o0.blocks.push({ k: "narr", text: q + "推门进来。" }); break; }
+    case "absent_narr": {
+      var dest = (o0.ops || []).filter(function (x) { return x[0] === "move"; }).map(function (x) { return x[1]; });
+      var nc = ctx.absent.filter(function (a) { return dest.indexOf(a.split("@")[1]) < 0; }).map(function (a) { return a.split("@")[0]; })
+        .filter(function (n) { return !(o0.ops || []).some(function (x) { return x[0] === "summon" && x[1] === n; }); });
+      if (!nc.length) return [s, null];
+      o0.blocks.push({ k: "narr", text: this.pick(nc) + "推门进来，一屁股坐下。" }); break; }
   }
   return [s, kind];
 };

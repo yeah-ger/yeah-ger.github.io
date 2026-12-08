@@ -113,6 +113,112 @@ function V(st, res) { return E.validate(st, res, "scene"); }
   // 插曲不跳场景
   var no = st2.scene.no, r = E.acceptInterlude(st2, { blocks: [{ k: "narr", text: "叶哥转了 50 块，说不急。" }], ops: [["debt", "叶哥", 50, 3]], fact: "借到了" });
   U("插曲执行后场景不变", r.errs.length === 0 && st2.scene && st2.scene.no === no && st2.money === R.START.money + 50);
+
+  // ---- v8.2：量词「一块」不当钱 ----
+  var mn = function (t) { return E.moneyNums(t).map(function (x) { return x.v; }); };
+  U("「弄湿了一块」不算钱", mn("泡面的袖子弄湿了一块。").length === 0);
+  U("「一块地」不算钱", mn("阳台空出一块地，晾满了袜子。").length === 0);
+  U("「两块蛋糕」不算钱", mn("桌上摆着两块蛋糕。").length === 0);
+  U("「递给他一块抹布」不算钱", mn("叶哥递给泡面一块抹布。").length === 0);
+  U("「撕成两块」不算钱", mn("传单被撕成两块。").length === 0);
+  U("「十张十块的」面额不算", mn("矮哲数出十张十块的。").length === 0);
+  U("「花了一块」算钱", mn("泡面花了一块。").join() === "1");
+  U("「一块钱」算钱", mn("这根火腿肠一块钱。").join() === "1");
+  U("「5块」阿拉伯数字算钱", mn("老板说5块。").join() === "5");
+  U("「十块买了包烟」算钱", mn("矮哲十块买了包烟。").join() === "10");
+  U("「一小时十五块」算钱", mn("学长说一小时十五块。").join() === "15");
+  U("「四块五」仍读作 4.5", mn("泡面四块五一包。").join() === "4.5");
+  U("场景里「弄湿了一块」能过校验", V(st, sc([FREE, { t: "洒", outcome: oc("水洒了，泡面的床单弄湿了一块。") }])).length === 0);
+  // ---- v8.2：summon 叫人过来 ----
+  (function () {
+    var s3 = freshScene(["叶哥"]);
+    s3.people["阿天"].at = "218"; s3.people["郭子"].at = "教室"; s3.people["红头"].at = "图书馆";
+    s3.t = (s3.day - 1) * 1440 + 15 * 60; // 下午三点
+    U("同楼 218 的人随时能叫", E.judgeSummon(s3, "阿天", "", ["叶哥"]) === null);
+    U("在教室上课的叫不来", /上课/.test(E.judgeSummon(s3, "郭子", "微信叫他来", ["叶哥"]) || ""));
+    U("图书馆的人没理由不来", !!E.judgeSummon(s3, "红头", "路过", ["叶哥"]));
+    U("图书馆的人微信叫可以来", E.judgeSummon(s3, "红头", "泡面微信叫他来帮忙", ["叶哥"]) === null);
+    U("远程角色叫不来", !!E.judgeSummon(s3, "她", "微信叫", ["叶哥"]));
+    var e3 = V(s3, sc([FREE, { t: "叫阿天", outcome: oc("阿天推门进来，蹲下就拆路由器。", [["summon", "阿天", "来借螺丝刀"], ["rel", "阿天", 2]]) }]));
+    U("结果里 summon 同楼的人通过", e3.length === 0);
+    e3 = V(s3, sc([FREE, { t: "叫阿天", outcome: oc("阿天推门进来，蹲下就拆路由器。", [["rel", "叶哥", 2]]) }]));
+    U("没 summon 写人进门被抓且提示 summon", e3.some(function (x) { return /阿天/.test(x) && /summon/.test(x); }));
+    e3 = V(s3, sc([FREE, { t: "叫郭子", outcome: oc("郭子冲进来。", [["summon", "郭子", "来玩"]]) }]));
+    U("summon 上课的人被拒并带原因", e3.some(function (x) { return /叫不来/.test(x) && /教室/.test(x); }));
+    e3 = V(s3, sc([FREE, { t: "叫红头", outcome: oc("红头进门把书放下。", [["summon", "红头", "顺路"]]) }]));
+    U("summon 外面的人没理由被拒", e3.some(function (x) { return /叫不来/.test(x) && /微信/.test(x); }));
+    e3 = V(s3, sc([FREE, { t: "叫红头", outcome: { blocks: [{ k: "chat", with: "红头", lines: [{ from: "泡面", text: "来 217 帮个忙" }, { from: "红头", text: "好" }] }, { k: "narr", text: "二十分钟后红头进门，把书放下。" }], ops: [["summon", "红头", "泡面微信叫他来帮忙"]], minutes: 60, fact: "红头被叫来了" } }]));
+    U("summon 外面的人写明微信叫来通过", e3.length === 0);
+    e3 = V(s3, sc([FREE, { t: "送", outcome: oc("泡面把充电宝送给了阿天。", [["summon", "阿天", "来串门"], ["give", "bank", "阿天", "送"]]) }]));
+    U("summon 之后可以当面给东西", e3.length === 0);
+    e3 = V(s3, sc([FREE, { t: "走", outcome: oc("阿天来了，两人去了食堂。", [["summon", "阿天", "串门"], ["move", "食堂"]], 10) }]));
+    U("同一结果 summon 加 move 被拒", e3.some(function (x) { return /换地点/.test(x); }));
+    // 场景顶层 summon：开场就进门，who 里能写，接着能在场
+    var res3 = sc([FREE, { t: "聊", outcome: oc("阿天说朕的路由器又活了。", [["rel", "阿天", 2]]) }], { who: ["叶哥", "阿天"], ops: [["summon", "阿天", "来借螺丝刀"]], blocks: [{ k: "narr", text: "阿天推门进来找螺丝刀。" }] });
+    U("场景顶层 summon 通过", V(s3, res3).length === 0);
+    U("场景顶层 summon 只能放 summon", V(s3, sc([FREE], { ops: [["money", 5, "x"]] })).some(function (x) { return /只能放 summon/.test(x); }));
+    E.acceptScene(s3, res3);
+    U("顶层 summon 后阿天在场并记事实", s3.scene.present.indexOf("阿天") >= 0 && s3.people["阿天"].at === "217" && s3.facts.some(function (f) { return /阿天来了217/.test(f.s); }));
+    E.choose(s3, 0); E.beginScene(s3);
+    U("被叫来的人下个场景还在", s3.pending.present.indexOf("阿天") >= 0);
+    var res4 = { title: "叫人", place: "217", who: s3.pending.present.slice(), blocks: [{ k: "narr", text: "泡面在 217。" }], choices: [FREE, { t: "叫红头", outcome: oc("红头进门。", [["summon", "红头", "顺路"]]) }] };
+    var cx = E.contextForAI(s3, "scene");
+    U("上下文有 can_summon 和 days_text", Array.isArray(cx.can_summon) && /还有 \d+ 天/.test(cx.days_text) && cx.days_left === R.DAYS + 1 - s3.day);
+  })();
+  U("旁白「郭子那二十块」只是提到不算在场", V(st, sc([FREE, { t: "想", outcome: oc("泡面想到郭子那二十块，头皮发麻。") }])).length === 0);
+  U("旁白「叶哥说郭子那脾气」不算在场", V(st, sc([FREE, { t: "听", outcome: oc("叶哥说郭子那脾气，十分钟能发八条。") }])).length === 0);
+  U("notify 里写不在场的人可以", V(st, sc([FREE, { t: "看", outcome: { blocks: [{ k: "notify", app: "微信", text: "郭子：今晚开黑" }], ops: [], minutes: 30, fact: "x" } }])).length === 0);
+  U("「郭子坐在床边」仍被抓", V(st, sc([FREE, { t: "看", outcome: oc("郭子坐在床边啃苹果。") }])).some(function (x) { return /郭子/.test(x); }));
+  // ---- v8.2：文字动词提示、口头约定、剩几天 ----
+  e = V(st, sc([FREE, { t: "卖", outcome: oc("泡面把充电宝卖了。", [["rel", "叶哥", 1]]) }]));
+  U("卖了没 op 的错误带出错句和改法", e.some(function (x) { return /卖了/.test(x) && /改法/.test(x) && /sell/.test(x); }));
+  e = V(st, sc([FREE, { t: "AA", outcome: oc("叶哥先垫了，说回头给你算。", [["rel", "叶哥", 1]]) }]));
+  U("口头垫钱没 debt 被抓", e.some(function (x) { return /口头约定/.test(x); }));
+  U("口头垫钱有 debt 通过", V(st, sc([FREE, { t: "AA", outcome: oc("饭钱叶哥先垫了，泡面记着欠他。", [["debt", "叶哥", 13, 3], ["money", -13, "饭钱"], ["hunger", 20]]) }])).length === 0);
+  e = V(st, sc([FREE, { t: "算", outcome: oc("泡面算了算，还要撑十四天。") }]));
+  U("第 1 天写撑十四天被抓", e.some(function (x) { return /days_left/.test(x); }));
+  U("第 1 天写撑十五天通过", V(st, sc([FREE, { t: "算", outcome: oc("泡面算了算，还要撑十五天。") }])).length === 0);
+  U("对白里的叮嘱「别给我弄丢了」不算丢", V(st, sc([FREE, { t: "借", outcome: oc("叶哥把手柄递过来：「晚上还我，别给我弄丢了。」泡面点头。", [["rel", "叶哥", 1]]) }])).length === 0);
+  U("别人买了不需要泡面的 op", V(st, sc([FREE, { t: "看", outcome: oc("叶哥把书塞进包里，好像刚才只是买了瓶水。", [["rel", "叶哥", 1]]) }])).length === 0);
+  U("「郭子回得很快」算消息", V(st, sc([FREE, { t: "问", outcome: oc("郭子回得很快，说今晚不行。", [["rel", "叶哥", 1]]) }])).length === 0);
+  U("泡面自己买了仍要 op", V(st, sc([FREE, { t: "买", outcome: oc("叶哥看着，泡面买了瓶水。", [["rel", "叶哥", 1]]) }])).some(function (x) { return /付了钱/.test(x); }));
+  U("卖给路人「一个学长」，学长扫码转账通过", V(st, sc([FREE, { t: "卖", outcome: oc("学长验了屏幕，当场扫码转账，280 块成交。", [["sell", "sw", 280, "一个学长"]]) }])).length === 0);
+  U("卖给不在场的室友仍被抓", V(st, sc([FREE, { t: "卖", outcome: oc("郭子在群里说要，280 块成交。", [["sell", "sw", 280, "郭子"]]) }])).some(function (x) { return /买家/.test(x); }));
+  U("「谁丢了支口红」不是泡面丢东西", V(st, sc([FREE, { t: "贴", outcome: oc("泡面在群里发：谁丢了支口红，来认。", [["rel", "叶哥", 1]]) }])).length === 0);
+  U("「丢了别赖我」条件句不算丢", V(st, sc([FREE, { t: "拿", outcome: oc("老板说先拿着吧，丢了别赖我。", [["rel", "叶哥", 1]]) }])).length === 0);
+  U("「三个一块的」硬币面额不算钱数", mn("红头数出三个一块的拍在他手里。").length === 0);
+  U("「丢了两包面进去」不算丢东西", V(st, sc([FREE, { t: "煮", outcome: oc("泡面丢了两包面进去，又打了个蛋。", [["eat", "n", 2]]) }])).length === 0);
+  U("「眼下肚里还是空的」不算吃", V(st, sc([FREE, { t: "看", outcome: oc("饭票听着挺香，可眼下肚里还是空的。", [["rel", "叶哥", 1]]) }])).length === 0);
+  U("「吃完饭顺路带回来」不算吃", V(st, sc([FREE, { t: "托", outcome: oc("泡面说你吃完饭顺路带回来。", [["rel", "叶哥", 1]]) }])).length === 0);
+  U("「回头给你把线接了」不是钱的约定", V(st, sc([FREE, { t: "修", outcome: oc("叶哥说回头给你把台灯线也接了。", [["rel", "叶哥", 1]]) }])).length === 0);
+  U("旁白引号里在场的人提到别人可以", V(st, sc([FREE, { t: "听", outcome: oc("叶哥头也不抬：「郭子今晚在楼里说要开黑。」", [["rel", "叶哥", 1]]) }])).length === 0);
+  (function () {
+    var s7 = freshScene(["叶哥"]); s7.people["矮哲"].at = "操场";
+    U("换到操场的结果里能写操场上的矮哲", V(s7, sc([FREE, { t: "去操场", outcome: oc("泡面晃到操场，矮哲正蹲在单杠底下抽烟。", [["move", "操场"]], 10) }])).length === 0);
+    U("没换地点写操场上的矮哲仍被抓", V(s7, sc([FREE, { t: "看", outcome: oc("矮哲正蹲在单杠底下抽烟。", []) }])).some(function (x) { return /矮哲/.test(x); }));
+  })();
+  U("summon 路人是空操作，不报错", V(st, sc([FREE, { t: "问", outcome: oc("一个学长走过来问路。", [["summon", "一个学长", "问路"]]) }])).length === 0);
+  U("summon 路人后不能 give 给路人", V(st, sc([FREE, { t: "送", outcome: oc("泡面把充电宝送给了学长。", [["summon", "一个学长", "问路"], ["give", "bank", "一个学长", "送"]]) }])).some(function (x) { return /give 的对象/.test(x); }));
+  (function () { var r = sc([FREE, { t: "哄", outcome: oc("泡面回了她一个表情。", [["rel", "她", 3], ["rel", "一个学长", 2]]) }]); E.normalize(r);
+    U("normalize：rel 她 改成 stat love，路人 rel 去掉", JSON.stringify(r.choices[1].outcome.ops) === '[["stat","love",3]]' && V(st, r).length === 0); })();
+  U("别人聊天里说「刚吃完」不算泡面吃了", V(st, sc([FREE, { t: "聊", outcome: { blocks: [{ k: "chat", with: "叶哥", lines: [{ from: "叶哥", text: "刚吃完，你呢" }, { from: "泡面", text: "还没" }] }], ops: [], minutes: 30, fact: "x" } }])).length === 0);
+  U("泡面自己在聊天里说「吃完了」仍要 op", V(st, sc([FREE, { t: "聊", outcome: { blocks: [{ k: "chat", with: "叶哥", lines: [{ from: "泡面", text: "我刚把面吃完了" }] }], ops: [], minutes: 30, fact: "x" } }])).some(function (x) { return /吃了东西/.test(x); }));
+  (function () { var s8 = freshScene(["叶哥"]); s8.items.ps4.loc = "gone"; s8.items.ps4.gone = "卖了";
+    U("已经卖掉的东西再提「机子卖了」通过", V(s8, sc([FREE, { t: "想", outcome: oc("机子卖了，手头松一点了。", [["rel", "叶哥", 1]]) }])).length === 0);
+    U("提到手里还在的 Switch「卖了」仍被抓", V(s8, sc([FREE, { t: "想", outcome: oc("泡面把 Switch 卖了。", [["rel", "叶哥", 1]]) }])).some(function (x) { return /卖出了/.test(x); })); })();
+  // ---- v8.2：吃饭文字饱腹写净值 ----
+  (function () {
+    var s5 = freshScene(["叶哥"]); E.fallbackScene(s5); s5.h = 40;
+    var b = Math.round(s5.h), r5 = E.eat(s5, "own:n"), got = +((/饱 \+(\d+)/.exec(r5.text) || [])[1]);
+    U("吃饭文字的饱腹增量等于 HUD 变化", got === Math.round(s5.h) - b && got < R.STACKS.n.h);
+  })();
+  // ---- v8.2：插曲上下文带中文说明和必须的 op ----
+  (function () {
+    var s6 = freshScene(["矮哲"]); E.fallbackScene(s6);
+    E.beginInterlude(s6, { type: "lend_money", who: "矮哲", amount: 100 }); s6.pending.tend = "答应";
+    var c6 = E.contextForAI(s6, "interlude");
+    U("lend_money 的 act_text 写清方向和 op", /泡面借 100 块给矮哲/.test(c6.act_text) && /\["debt","矮哲",-100,3\]/.test(c6.act_text));
+  })();
 })();
 
 // ================= 二、整局压力测试 =================

@@ -170,15 +170,42 @@ function note(st, s) { st.notes.push({ d: st.day, hm: hm(Math.floor(dayMin(st)))
 function newUid(st, pre) { var u; do { u = pre + (st.nextUid++); } while (st.items[u]); return u; }
 
 // ================= 人物位置 =================
+function schedWeights(n, m) { // 某人此刻的日程权重 {地点: 权重}
+  var band = bandOf(m), P = R.PEOPLE[n], w = Object.assign({}, R.BASE_SCHEDULE[P.dorm][band]);
+  var ex = (P.extra || {})[band] || {};
+  for (var k in ex) w[k] = (w[k] || 0) + ex[k];
+  if (m >= R.LATE_DORM) for (var q in w) if (!isDorm(q)) delete w[q];
+  return w;
+}
 function rollPeople(st) {
-  var m = dayMin(st), band = bandOf(m);
+  var m = dayMin(st);
   Object.keys(R.PEOPLE).forEach(function (n) {
-    var P = R.PEOPLE[n], w = Object.assign({}, R.BASE_SCHEDULE[P.dorm][band]);
-    var ex = (P.extra || {})[band] || {};
-    for (var k in ex) w[k] = (w[k] || 0) + ex[k];
-    if (m >= R.LATE_DORM) for (var q in w) if (!isDorm(q)) delete w[q];
-    st.people[n].at = wpick(st, w);
+    var s = st.people[n], w = schedWeights(n, m);
+    // 被叫来的人（summon）在约定时间内留在原地；深夜不在宿舍楼的作废
+    if (s.pin && s.pin.until > st.t && !(m >= R.LATE_DORM && !isDorm(s.pin.place))) { s.at = s.pin.place; return; }
+    delete s.pin;
+    s.at = wpick(st, w);
   });
+}
+// 「叫人过来」是否合理：返回 null = 合理；否则返回给 AI 看的具体原因
+var CALL_RE = /(微信|消息|电话|语音|群里|叫|喊|约|招呼|拉)/;
+function judgeSummon(st, n, why, present) {
+  if (!R.PEOPLE[n]) return R.REMOTE[n] ? "「" + n + "」是远程角色，只能发消息，不能叫到现场" : (isStr(n) && R.GENERIC_SPEAKER.test(n) && !/^(泡面|我|系统|群)/.test(n)) ? null : "「" + n + "」不是室友，不能叫来";
+  if (present && has(present, n)) return null;
+  var m = dayMin(st), place = st.place, at = st.people[n].at, band = bandOf(m);
+  if (m >= R.LATE_DORM && !isDorm(place)) return "太晚了，泡面不在宿舍楼，叫不来「" + n + "」";
+  if (isDorm(place) && isDorm(at)) return null; // 同一栋楼：217、218、楼道、阳台随时串门
+  if (at === "教室" && (band === "am" || band === "pm") && !(isStr(why) && /下课|没课|逃课|翘课/.test(why))) return "「" + n + "」此刻在教室上课（" + R.BAND_LABEL[band] + "），叫不来，除非理由写明下课了";
+  if ((schedWeights(n, m)[place] || 0) > 0) return null; // 按日程他这个点本来就可能来这里
+  if (isStr(why) && CALL_RE.test(why)) return null;      // 微信或电话叫来的
+  return "「" + n + "」此刻在" + at + "，按日程" + R.BAND_LABEL[band] + "不会来" + place + "，理由「" + (why || "") + "」也不像是被叫来的。要么删掉他的出场，要么理由写明是微信或电话叫他过来的，文字里写出叫他的那条消息";
+}
+E.judgeSummon = judgeSummon;
+function doSummon(st, n, why, pinMin) {
+  var s = st.people[n]; if (!s) return;
+  s.at = st.place; s.pin = { place: st.place, until: st.t + (pinMin || 180) };
+  if (st.scene && !has(st.scene.present, n)) st.scene.present.push(n);
+  addFact(st, n + "来了" + st.place + (isStr(why) ? "（" + why.slice(0, 20) + "）" : ""));
 }
 function presentAt(st, place) {
   return Object.keys(R.PEOPLE).filter(function (n) { return st.people[n].at === place; });
@@ -250,7 +277,8 @@ var OPS_DOC = [
   "[\"mood\",\"人名或她\",\"开心|一般|烦|差\"]",
   "[\"move\",\"地点\"] 只能在场景选项里，换到别的地点",
   "[\"schedule\",几分钟后,\"到时要发生的事\"]",
-  "[\"thread\",\"open|close\",\"线索id\",\"描述\"]"
+  "[\"thread\",\"open|close\",\"线索id\",\"描述\"]",
+  "[\"summon\",\"人名\",\"他为什么来\"] 不在场的室友来到现场。旁白要写他进门、走过来，必须先有这条。同楼（217/218/楼道/阳台）随时可来；在外面的人要么按日程这个点本来会来，要么理由写明是微信或电话叫来的；在教室上课的叫不来。场景开头就有人进来，写在场景顶层 ops 里；某个选项里才来，写在那个结果的 ops 里。每次最多 2 人"
 ];
 E.OPS_DOC = OPS_DOC;
 // 发给 worker 的精简上下文：OPS_DOC 和 CAP 已写进系统提示词，不再随请求发送
@@ -280,7 +308,8 @@ E.contextForAI = function (st, kind) {
   var present = pend.present;
   var ctx = {
     kind: kind,
-    clock: clockText(st), band: R.BAND_LABEL[bandOf(dayMin(st))], day: st.day, daysLeft: R.DAYS - st.day,
+    clock: clockText(st), band: R.BAND_LABEL[bandOf(dayMin(st))], day: st.day, days_left: R.DAYS + 1 - st.day,
+    days_text: daysText(st),
     place: st.place, place_note: R.PLACE_NOTE[st.place],
     present: present.map(function (n) {
       var P = R.PEOPLE[n], s = st.people[n];
@@ -288,6 +317,7 @@ E.contextForAI = function (st, kind) {
         holds: Object.keys(st.items).filter(function (u) { return st.items[u].loc === n; }) };
     }),
     absent: Object.keys(R.PEOPLE).filter(function (n) { return !has(present, n); }).map(function (n) { return n + "@" + st.people[n].at; }),
+    can_summon: Object.keys(R.PEOPLE).filter(function (n) { return !has(present, n) && !judgeSummon(st, n, "", present); }),
     remote: Object.keys(R.REMOTE),
     her: { mood: st.her.mood, love: st.love },
     player: { money: st.money, money_rule: "文字里不要写余额数字，要提余额只写 {余额}，引擎会替换成真实数", h: Math.round(st.h), hungry: st.h < R.HUNGER.hungry, f: st.f, love: st.love, bro: bro(st) },
@@ -309,13 +339,45 @@ E.contextForAI = function (st, kind) {
     caps: R.CAP
   };
   if (kind === "scene") {
-    ctx.rules = "2到4个选项，至少一个不花钱；每个结果给 minutes(10到240) 和一句 fact；who 只能从 present 里挑；不在场的人只能在聊天或消息里出现；文字里写到的每个钱数必须等于本结果 ops 里的金额或 prices 里的价格；说给了、卖了、借了、吃了、花了必须有对应 op。";
+    ctx.rules = "2到4个选项，至少一个不花钱；每个结果给 minutes(10到240) 和一句 fact；who 只能从 present 里挑；不在场的人只能在聊天或消息里出现，要让他走进现场必须写 summon op（can_summon 里的人随时能叫来，其他人要写明是微信叫来的）；文字里写到的每个钱数必须等于本结果 ops 里的金额或 prices 里的价格；说给了、卖了、借了、吃了、花了、垫钱、回头给必须有对应 op；提剩几天只照抄 days_left。";
   } else {
-    ctx.act = pend.act; ctx.tendency = pend.tend;
-    ctx.rules = "插曲：写这次动作的经过，返回 blocks、ops、fact。tendency 是引擎掷骰的结果，ops 要和它一致（答应就给出对应 op，拒绝就别给），不一致要写 why。插曲不能换地点。";
+    ctx.act = pend.act; ctx.tendency = pend.tend; ctx.act_text = actText(st, pend.act, pend.tend);
+    ctx.rules = "插曲：写这次动作的经过，返回 blocks、ops、fact。tendency 是引擎掷骰的结果，ops 要和它一致（答应就给出对应 op，拒绝就别给），不一致要写 why。插曲不能换地点。act_text 是这次动作的中文说明和必须写的 op，照办。";
   }
   return ctx;
 };
+function daysText(st) {
+  var n = R.DAYS + 1 - st.day;
+  return "今天第 " + st.day + " 天，距离第 " + (R.DAYS + 1) + " 天早上生活费到账还有 " + n + " 天。文字里要提剩几天只能写「还有 " + n + " 天」，不要自己算";
+}
+// 插曲动作的中文说明 + 答应时必须写的 op，免得 AI 把方向弄反
+function actText(st, act, tend) {
+  var w = act.who, it = act.uid ? st.items[act.uid] : null, nm = it ? it.name + "（uid " + it.uid + "）" : "", yes = tend === "答应", d = "", op = "";
+  switch (act.type) {
+    case "borrow": d = "泡面开口向" + w + "借 " + act.amount + " 块（" + w + "出钱给泡面）"; op = '["debt","' + w + '",' + act.amount + ',3]'; break;
+    case "lend_money": d = "泡面借 " + act.amount + " 块给" + w + "（泡面出钱，" + w + "欠泡面）"; op = '["debt","' + w + '",-' + act.amount + ',3]'; break;
+    case "ask_back": d = "泡面当面找" + w + "要回" + nm; op = '["take","' + act.uid + '","' + w + '"]'; break;
+    case "ask_back_msg": d = "泡面发微信催" + w + "还" + nm + "（" + w + "不在场，答应就是他托人送回或者自己送回来）"; op = '["take","' + act.uid + '","' + w + '"]'; break;
+    case "dun": d = "泡面催" + w + "还他欠泡面的 " + fmtMoney(-netWith(st, w)) + " 块"; op = '["repay","' + w + '",金额]'; break;
+    case "mooch": d = "泡面求" + w + "分他一口饭"; op = '["hunger",10到25]'; break;
+    case "treat": d = "泡面请" + w + "吃饭（两人份最多 36 块）"; op = '["money",-36,"请客"] 加 ["hunger",正数]'; break;
+    case "sell_to": d = "泡面想把" + nm + "当面卖给" + w; op = '["sell","' + act.uid + '",价格,"' + w + '"]'; break;
+    case "sell_online": d = "泡面把" + nm + "挂到二手群卖"; op = '["sell","' + act.uid + '",价格,"二手群"]'; break;
+    case "lend": d = "泡面想把" + nm + "借给" + w; op = '["give","' + act.uid + '","' + w + '","借"]'; break;
+    case "hide": d = "泡面想把" + nm + "藏到" + w + "那"; op = '["give","' + act.uid + '","' + w + '","藏"]'; break;
+    case "give": d = "泡面把" + nm + "送给" + w; op = '["give","' + act.uid + '","' + w + '","送"]'; break;
+    case "repair": d = "泡面找" + w + "修" + nm; op = '["fix","' + act.uid + '"]'; break;
+    case "chat": d = "泡面和" + w + "当面聊几句"; break;
+    case "wechat": d = "泡面给" + w + "发微信（用 chat 块写聊天记录）"; break;
+    case "show": d = "泡面把" + nm + "拿给" + w + "看"; break;
+    case "use": d = "泡面用一下" + nm; break;
+    case "return": d = "泡面把" + nm + "还给原主"; op = '["lose","' + act.uid + '","归还"]'; break;
+    case "keep": d = "泡面把" + nm + "偷偷留下"; break;
+    default: d = act.type;
+  }
+  var gated = !!grantOf(act);
+  return d + "。引擎掷骰结果：" + tend + "。" + (gated ? (yes ? "ops 里必须有 " + op + "，文字写对方答应并办成。" : "ops 里不能有 " + op + "，文字写对方怎么推掉的。") : (op ? "ops 写 " + op + "。" : ""));
+}
 function factStr(f) { return "D" + f.d + " " + f.hm + " " + f.s; }
 function openThreads(st) { return st.threads.filter(function (t) { return t.open; }).map(function (t) { return t.id + "：" + t.s; }); }
 function statBlock(st) { return { money: st.money, h: Math.round(st.h), f: st.f, love: st.love, bro: bro(st), owe: owes(st) }; }
@@ -343,11 +405,14 @@ function moneyNums(text) {
     var nxt = text.charAt(m.index + m[0].length), prev = text.charAt(m.index - 1);
     if (raw === "一" && /[儿去走玩吃坐上回来住]/.test(nxt)) continue; // 「一块儿」「一块去」是一起
     if (!m[2] && /[几多来]/.test(prev)) continue;                      // 「几百块」「十多块」这种约数不算
+    if (!m[2] && /[张个枚]/.test(prev)) continue;                       // 「十张十块的」「三个一块的」：面额，不是金额
+    var dmTail = !!decTail(text.slice(m.index + m[0].length, m.index + m[0].length + 3));
+    if (!m[2] && unit === "块" && !/^[0-9]/.test(raw) && !dmTail && !moneyCtx(text, m.index, m[0].length)) continue; // 中文数字+块：要有金额语境才算钱
     var v = cnNum(raw); if (unit === "毛") v = v / 10;
     // 「四块五」「一块5」= 4.5、1.5：块后面紧跟一位数字就是角
     if ((unit === "块" || unit === "块钱") && !m[2]) {
-      var tail = text.slice(m.index + m[0].length, m.index + m[0].length + 2);
-      var dm = /^([一二两三四五六七八九1-9])(?=$|[，。！？、；：,.!?\s」）)]|毛|角)/.exec(tail);
+      var tail = text.slice(m.index + m[0].length, m.index + m[0].length + 3);
+      var dm = decTail(tail);
       if (unit === "块" && dm) { v = v + (CN[dm[1]] !== undefined ? CN[dm[1]] : parseInt(dm[1], 10)) / 10; m[0] += dm[1]; NUM_RE.lastIndex += 1; }
     }
     out.push({ v: r1(v), raw: m[0] });
@@ -355,17 +420,46 @@ function moneyNums(text) {
   return out;
 }
 E.moneyNums = moneyNums;
+// 「四块五」「一块五一包」：块后面那一位是角；「18 块一份」的「一」是量词，不是角
+function decTail(tail) {
+  var dm = /^([一二两三四五六七八九1-9])(?=$|[，。！？、；：,.!?\s」）)]|毛|角|一[包个份瓶根袋盒杯碗张]|[^零一二两三四五六七八九十百千万0-9块元])/.exec(tail);
+  if (dm && dm[1] === "一" && /[包个份瓶根袋盒杯碗张件次天斤块]/.test(tail.charAt(1))) return null;
+  return dm;
+}
+// 「一块」「两块」是不是钱：后面紧跟名词（一块地、一块蛋糕）就是量词；
+// 句末或后面是虚词时，要看同一句里有没有金额语境（钱、花、付、给、卖、买、欠、借……）
+var MONEY_NEXT = /[钱的多左上下呢吧啊了买卖给付花换拿到够整零半都也就还又]/;
+var MONEY_WORDS = /(钱|元|花|付|给|卖|买|欠|借|还钱|还他|还你|还给|还了|转账|转了|转给|收到|收了|收他|收你|收款|价|赚|亏|掏|值|贵|便宜|省|扣|押|订金|定金|余额|兜里|口袋|钱包|红包|工资|小时|一天|一份|一包|一个|成交|砍|凑|请客|补贴|退|罚|赔|找零|一共|总共|只要|才要|多少|AA|垫)/;
+function moneyCtx(text, idx, len) {
+  var nxt = text.charAt(idx + len);
+  if (nxt && /[\u4e00-\u9fa5]/.test(nxt) && !MONEY_NEXT.test(nxt)) return false;
+  var a = idx, b = idx + len;
+  while (a > 0 && !/[。！？；\n]/.test(text.charAt(a - 1))) a--;
+  while (b < text.length && !/[。！？；\n]/.test(text.charAt(b))) b++;
+  var sent = text.slice(a, idx) + text.slice(idx + len, b);
+  return MONEY_WORDS.test(sent);
+}
 var BALANCE_RE = /(兜里|口袋里|余额|钱包里|账上|卡里|身上)[^。！？，,\n{}]{0,6}?(只有|只剩|还剩|剩下|剩|就|还有|有|是)\s*(?:(¥|￥)\s*([0-9]+(?:\.[0-9]+)?)|([0-9]+(?:\.[0-9]+)?|[零一二两三四五六七八九十百千]+)\s*(块|元))/;
 var BALANCE_RE2 = /(只剩|还剩|就剩|只有)\s*(¥|￥)?\s*([0-9]+(?:\.[0-9]+)?|[零一二两三四五六七八九十百千]+)\s*(块|元)/;
 
 // 文字里提到动作，必须有对应 op
 var TEXT_RULES = [
-  { re: /(给了|送给|递给|塞给|交给|送了|借给|借出|转给)/, need: ["give", "take", "new", "sell", "money", "debt", "repay", "eat", "buy", "lose"], msg: "文字说给了或借了东西，但 ops 里没有对应的 give/take/debt" },
-  { re: /(卖了|卖掉|卖出|成交|出手了)/, need: ["sell", "money+"], msg: "文字说卖出了，但 ops 里没有 sell 或进账" },
-  { re: /(吃了|吃掉|吃完|吃光|扒完|嗦完|啃完|下肚|喝完)/, need: ["eat", "hunger+"], msg: "文字说吃了东西，但 ops 里没有 eat 或饱腹变化" },
-  { re: /(付了|花了|掏了|扫码付|转账|买了|结了账|结账)/, need: ["money-", "buy", "repay", "debt-", "debt+", "money+"], msg: "文字说付了钱，但 ops 里钱没动", skipIfOther: true },
-  { re: /(没收|弄丢|丢了|被偷|摔坏|弄坏|摔碎)/, need: ["lose", "break"], msg: "文字说东西丢了或坏了，但 ops 里没有 lose/break" },
-  { re: /(到账|进账|收到[^。]{0,6}(块|元))/, need: ["money+", "sell", "debt+", "repay"], msg: "文字说钱到账了，但 ops 里没有进账" }
+  { re: /(给了|送给|递给|塞给|交给|送了|借给|借出|转给)/, need: ["give", "take", "new", "sell", "money", "debt", "repay", "eat", "buy", "lose"], msg: "文字说给了或借了东西，但 ops 里没有对应的 give/take/debt", otherSubj: true },
+  { re: /(卖了|卖掉|卖出|成交|出手了)/, need: ["sell", "money+"], msg: "文字说卖出了，但 ops 里没有 sell 或进账", pastOk: true, otherSubj: true, soldOk: true },
+  { re: /(吃了|吃掉|吃完|吃光|扒完|嗦完|啃完|下肚|喝完)/, need: ["eat", "hunger+"], msg: "文字说吃了东西，但 ops 里没有 eat 或饱腹变化", otherSubj: true },
+  { re: /(付了|花了|掏了|扫码付|转账|买了|结了账|结账)/, need: ["money-", "buy", "repay", "debt-", "debt+", "money+", "sell"], msg: "文字说付了钱，但 ops 里钱没动", skipIfOther: true, otherSubj: true },
+  { re: /(没收|弄丢|丢了|被偷|摔坏|弄坏|摔碎)/, need: ["lose", "break"], msg: "文字说东西丢了或坏了，但 ops 里没有 lose/break", otherSubj: true, pastOk: true },
+  { re: /(到账|进账|收到[^。]{0,6}(块|元))/, need: ["money+", "sell", "debt+", "repay"], msg: "文字说钱到账了，但 ops 里没有进账" },
+  { re: /(垫付|垫了|先垫|帮[^，。！？]{0,3}垫|回头给你(?=钱|转|[0-9一二两三四五六七八九十百]|[，。！？」]|$)|回头还你钱|回头再给(?=钱|[，。！？」]|$)|回头转你|改天还|先欠着|赊账|记我账上|记你账上|记账上)/, need: ["debt+", "debt-", "repay", "money-", "money+"], msg: "文字写了口头约定（垫钱、回头给），但 ops 里没有 debt 落账" }
+];
+var TEXT_HINT = [
+  "补上 [\"give\",uid,\"在场的人\",\"送|借|藏\"]（钱就用 debt），或者把这个词改掉",
+  "补上 [\"sell\",uid,价,\"买家\"]，或者改成「想卖」「问了价」这种还没成交的说法",
+  "补上 [\"eat\",存货键或uid,1] 或 [\"hunger\",正数]，是别人吃的就把人名紧挨动词写（叶哥吃了），或者改说法",
+  "补上 [\"money\",负数,\"原因\"] 或 buy，是别人付的就把人名紧挨动词写（叶哥付了），或者改说法",
+  "补上 [\"lose\",uid,\"原因\"] 或 [\"break\",uid]，或者改说法",
+  "补上 [\"money\",正数,\"原因\"]、sell、debt 或 repay，或者改说法",
+  "泡面借钱或替人垫钱要写 [\"debt\",\"人名\",正数=泡面借入|负数=泡面借出,天数]；做不到就别写成约定"
 ];
 function opsTags(ops) {
   var t = {};
@@ -378,11 +472,12 @@ function opsTags(ops) {
   });
   return t;
 }
-function blocksText(blocks, onlyNarr) {
+function blocksText(blocks, onlyNarr, selfChat) { // selfChat：聊天只取泡面自己说的（别人说「刚吃完」不是泡面吃了）
   var parts = [];
   (blocks || []).forEach(function (b) {
     if (!b || typeof b !== "object") return;
-    if (b.k === "chat") { if (!onlyNarr) (b.lines || []).forEach(function (l) { if (l && isStr(l.text)) parts.push(l.text); }); }
+    if (b.k === "chat") { if (!onlyNarr) (b.lines || []).forEach(function (l) { if (l && isStr(l.text) && (!selfChat || l.from === "泡面")) parts.push(l.text); }); }
+    else if (onlyNarr && b.k !== "narr") return; // notify/post 本身就是消息，不算现场
     else if (isStr(b.text)) parts.push(b.text);
   });
   return parts.join("\n");
@@ -418,35 +513,90 @@ function checkText(text, label, ctx, errs) {
   br.forEach(function (b) { if (b !== "{余额}") errs.push(label + "：不认识的占位符 " + b + "，只能用 {余额}"); });
   if (BALANCE_RE.test(text) || BALANCE_RE2.test(text)) errs.push(label + "：文字里直接写了余额数字，余额只能写 {余额}");
 }
+// 只是「提到」他而不是他在现场：名字后面紧跟「那」「的」（郭子那二十块、刚毅的床），
+// 或者前面是在场的人在说他（叼毛说郭子……），且名字后面不是动作
+var ACT_AFTER = /^(推|进|走|来|跑|冲|探|坐|站|躺|蹲|靠|说|问|笑|喊|叫|骂|递|接|拿|抢|看|瞪|拍|点|摇|抬|凑|回|叹|嘀|打|玩|掏|伸|扔|塞|把|正|刚|在|从|已|又|就|一|也|突然|忽然)/;
+function onlyMention(s, n) {
+  var i = s.indexOf(n);
+  while (i >= 0) {
+    var after = s.slice(i + n.length), before = s.slice(Math.max(0, i - 8), i);
+    var ok = /^[那的]/.test(after) || (/(说|提到|提起|念叨|吐槽|骂|问起|想到|惦记|数落|夸)/.test(before) && !ACT_AFTER.test(after));
+    if (!ok) return false;
+    i = s.indexOf(n, i + n.length);
+  }
+  return true;
+}
 function checkAbsent(narrText, label, ctx, errs) {
   if (!narrText) return;
+  narrText = narrText.replace(/「[^」]*」/g, "「」"); // 旁白里夹的对白是在场的人说的话，提到谁都行；说话人在引号外照样查
   var sentences = narrText.split(/[。！？；\n]/);
   Object.keys(R.PEOPLE).forEach(function (n) {
     if (has(ctx.allowedPeople, n)) return;
     sentences.forEach(function (s) {
-      if (s.indexOf(n) >= 0 && !R.REMOTE_WORDS.test(s)) errs.push(label + "：「" + n + "」此刻不在" + ctx.place + "，旁白里只能通过消息提到他（出错的句子：「" + s.trim().slice(0, 40) + "」）");
+      if (s.indexOf(n) < 0 || R.REMOTE_WORDS.test(s) || onlyMention(s, n)) return;
+      var why = ctx.st ? judgeSummon(ctx.st, n, "", ctx.present) : "x";
+      var why2 = ctx.st ? judgeSummon(ctx.st, n, "微信叫他过来", ctx.present) : "x";
+      var fix = why && !why2 ? "他在" + ctx.st.people[n].at + "，不会自己过来：要写他出现，就加 [\"summon\",\"" + n + "\",\"泡面微信叫他过来……\"]，并在文字里写出叫他的那条消息；不然删掉这句或改成他发来的微信"
+        : !why ? "他现在能来（" + ctx.st.people[n].at + "离这里不远）：要写他出现，就在这个结果的 ops 里加 [\"summon\",\"" + n + "\",\"他为什么来\"]（场景开头就在的写进场景顶层 ops）；只是提起他，就写成「" + n + "之前微信说过……」或放进 chat 块"
+        : "他现在来不了（" + why.replace(/。.*$/, "") + "）：删掉这句，或改成他发来的微信";
+      errs.push(label + "：「" + n + "」此刻不在" + ctx.place + "，旁白写到了他（出错的句子：「" + s.trim().slice(0, 40) + "」）。" + fix);
     });
   });
 }
 function checkNumbers(text, allowed, label, errs) {
   moneyNums(text).forEach(function (n) {
-    if (!allowed.some(function (a) { return Math.abs(a - n.v) < 0.05; })) errs.push(label + "：文字里的钱数「" + n.raw + "」对不上账（不是本结果 ops 里的金额，也不是价目表里的价格）");
+    if (!allowed.some(function (a) { return Math.abs(a - n.v) < 0.05; })) errs.push(label + "：文字里的钱数「" + n.raw + "」对不上账（不是本结果 ops 里的金额，也不是价目表里的价格）。改法：删掉这个数或改成「十几块」这种约数；真有这笔钱就在 ops 里记上");
   });
 }
-function checkTextOps(text, ops, label, errs) {
+// 剩几天：只能照抄上下文 days_left
+var DAYS_RE = /(?:(撑|熬|挺|生活费|到账)[^。！？，]{0,8}?([0-9]+|[一二两三四五六七八九十]+)\s*天)|(?:([0-9]+|[一二两三四五六七八九十]+)\s*天[^。！？，]{0,6}(生活费|到账))/g;
+function checkDays(st, text, label, errs) {
+  var n = R.DAYS + 1 - st.day, m; DAYS_RE.lastIndex = 0;
+  while ((m = DAYS_RE.exec(text))) {
+    var raw = m[2] || m[3], v = cnNum(raw);
+    if (v !== n && !(v === R.DAYS && /第/.test(text.charAt(m.index + m[0].indexOf(raw) - 1)))) errs.push(label + "：文字说「" + m[0] + "」，但距离生活费到账还有 " + n + " 天。照抄上下文 days_left，不要自己算");
+  }
+}
+function checkTextOps(text, ops, label, errs, st) {
   var tags = opsTags(ops);
   TEXT_RULES.forEach(function (rule) {
     var re = new RegExp(rule.re.source, "g"), m, hit = false;
     while ((m = re.exec(text))) {
       var before = text.slice(Math.max(0, m.index - 3), m.index);
       if (/[没不别未]/.test(before.slice(-1)) || /没有|不想|不能|没能|差点/.test(before)) continue;
+      // 对白里的叮嘱、假设、请求（「别给我弄丢了」「帮我带个包子，回头给你」）不是已经发生的事
+      var qs = text.lastIndexOf("「", m.index), qe = text.lastIndexOf("」", m.index);
+      if (qs > qe && /(别|不要|要是|如果|万一|帮我|能不能|小心|千万|回头|改天|等会|待会|一会儿|明天|下次)/.test(text.slice(qs, m.index))) continue;
+      var aft = text.slice(m.index + m[0].length);
+      // 条件句、先后句：「丢了别赖我」「丢了就补」「卖了的话」「吃完饭顺路带回来」
+      if (/^饭?(就|别|的话|也|再|怎么办|算谁|找谁|回去|回来|顺路|以后|之后|后)/.test(aft)) continue;
+      if (m[0] === "丢了" && /^[一二两三四五六几半]?[包个根块颗把张]?[^，。！？]{0,4}(进|到|给|在)/.test(aft)) continue; // 丢了两包面进去
+      if (m[0] === "下肚" && (text.charAt(m.index - 1) === "眼" || /^[里子]/.test(aft))) continue;     // 眼下肚里还是空的
+      var ss = m.index; while (ss > 0 && !/[。！？；\n]/.test(text.charAt(ss - 1))) ss--;
+      var head = text.slice(ss, m.index);
+      // 主语是别人（这句从头到动词出现了室友名字或「谁、有人」，没出现泡面）
+      var seg = head.slice(Math.max(head.lastIndexOf("："), head.lastIndexOf("「"), head.lastIndexOf("，")) + 1);
+      // 打算、假设：「等中午卖了旧机就还」
+      if (/(等|要是|如果|打算|准备|想|万一|能不能)/.test(head.slice(-8))) continue;
+      // 早就卖掉的东西再被提起：账本里真有卖掉的东西，这句又没点名泡面手里还在的东西
+      if (rule.soldOk && st && Object.keys(st.items).some(function (u) { return st.items[u].gone === "卖了"; }) &&
+        !Object.keys(st.items).some(function (u) { var it = st.items[u]; return it.loc === "me" && text.slice(ss, m.index + 12).indexOf(it.name.replace(/^旧\s*/, "")) >= 0; })) continue;
+      if (rule.otherSubj && (/^(谁|有人|别人|人家|他|她)/.test(seg) || (R.GENERIC_SPEAKER.test(seg) && !/^(泡面|我)/.test(seg)) || (head.indexOf("泡面") < 0 && Object.keys(R.PEOPLE).some(function (n) { return head.indexOf(n) >= 0; })))) continue;
+      // 提起以前已经记过账的事：「机子昨天已经出手了」——只有账本里真有卖掉或丢掉的东西才放行
+      if (rule.pastOk && st && /(已经|早就|昨天|前天|之前|上次|早上|上午|中午)/.test(head.slice(-8)) &&
+        Object.keys(st.items).some(function (u) { return st.items[u].loc === "gone"; })) continue;
       if (rule.skipIfOther) { // 别人付钱不算泡面花钱
         var b4 = text.slice(Math.max(0, m.index - 4), m.index);
         if (Object.keys(R.PEOPLE).some(function (n) { return b4.indexOf(n) >= 0; }) || /她|他/.test(b4.slice(-1))) continue;
       }
-      hit = true; break;
+      hit = m; break;
     }
-    if (hit && !rule.need.some(function (k) { return tags[k]; })) errs.push(label + "：" + rule.msg);
+    if (hit && !rule.need.some(function (k) { return tags[k]; })) {
+      var a = hit.index, b = hit.index + hit[0].length;
+      while (a > 0 && !/[。！？；\n]/.test(text.charAt(a - 1))) a--;
+      while (b < text.length && !/[。！？；\n]/.test(text.charAt(b))) b++;
+      errs.push(label + "：" + rule.msg + "（「" + hit[0] + "」出现在「" + text.slice(a, b).trim().slice(0, 40) + "」）。改法：" + TEXT_HINT[TEXT_RULES.indexOf(rule)]);
+    }
   });
 }
 // 全局允许的钱数（价目表、已有欠账、相关物品价值）
@@ -509,7 +659,7 @@ function simOps(st, ops, ctx, label, errs) {
         if (!has(["f", "love"], a) || !isNum(b)) { errs.push(L + " stat 只能改 f 或 love"); break; }
         if (Math.abs(b) > R.CAP.stat) errs.push(L + " stat 单次超过 " + R.CAP.stat); break;
       case "rel":
-        if (!person(a) || !isNum(b)) { errs.push(L + " rel 人名「" + a + "」不对"); break; }
+        if (!person(a) || !isNum(b)) { errs.push(L + " rel 人名「" + a + "」不对" + (a === "她" ? "，她的好感用 [\"stat\",\"love\",正负]" : "，rel 只能对 10 个室友")); break; }
         if (Math.abs(b) > R.CAP.rel) errs.push(L + " rel 单次超过 " + R.CAP.rel); break;
       case "favor":
         if (!person(a) || !isNum(b)) { errs.push(L + " favor 人名不对"); break; }
@@ -539,7 +689,7 @@ function simOps(st, ops, ctx, label, errs) {
         sim.money = r1(sim.money - c); sim.stacks[a] += b; break;
       case "give": {
         if (!isStack(a) && !item(a)) { errs.push(L + " give 引用了不存在的东西「" + a + "」"); break; }
-        if (!has(physical, b)) { errs.push(L + " give 的对象「" + b + "」不在场"); break; }
+        if (!has(physical, b)) { errs.push(L + " give 的对象「" + b + "」不在场" + (R.PEOPLE[b] ? "" : "。路人和远程角色不能 give：东西送给路人用 [\"lose\",uid,\"送人\"]，卖给路人用 sell，给她的东西只能等见面或用 lose 记寄出")); break; }
         if (isStack(a)) {
           var gq = isNum(c) ? c : 1;
           if (gq < 1 || gq > R.CAP.stackQty) errs.push(L + " give 数量不对");
@@ -571,7 +721,7 @@ function simOps(st, ops, ctx, label, errs) {
         if (!(b > 0) || !isNum(b)) { errs.push(L + " sell 成交价不对"); break; }
         var rg = sellRange({ value: st.items[a].value, cond: sim.cond[a] });
         if (b < rg[0] || b > rg[1]) errs.push(L + " 「" + st.items[a].name + "」成交价 " + b + " 不在 " + rg[0] + " 到 " + rg[1] + " 之间");
-        if (c !== "二手群" && !has(physical, c)) errs.push(L + " 买家「" + c + "」不在场");
+        if (c !== "二手群" && !has(physical, c) && !(isStr(c) && !R.PEOPLE[c] && !R.REMOTE[c] && R.GENERIC_SPEAKER.test(c) && !/^(泡面|我|系统)/.test(c))) errs.push(L + " 买家「" + c + "」不在场" + (R.PEOPLE[c] ? "" : "（路人买家写「路人」「一个学长」这种无名称呼，或者写「二手群」）"));
         sim.loc[a] = "gone"; sim.money = r1(sim.money + b); break; }
       case "lose":
         if (!item(a)) { errs.push(L + " lose 引用了不存在的东西「" + a + "」"); break; }
@@ -619,12 +769,38 @@ function simOps(st, ops, ctx, label, errs) {
         else if (a === "close") { if (!sim.threads[b]) errs.push(L + " 没有开着的线索「" + b + "」"); else sim.threads[b] = false; }
         else errs.push(L + " thread 只能 open 或 close");
         break;
+      case "summon":
+        if (!R.PEOPLE[a]) { if (!(isStr(a) && R.GENERIC_SPEAKER.test(a))) errs.push(L + " summon 只能叫 10 个室友（路人直接写，不用 summon）"); }
+        else if (!has(physical, a)) physical.push(a);
+        break;
       default: errs.push(L + " 不认识的动词「" + v + "」");
     }
   });
 }
+// 结果里的 summon 先判：合理的人从这条结果开始算在场
+function summonPrepass(st, ops, label, ctx, errs) {
+  var c2 = Object.assign({}, ctx, { present: ctx.present.slice(), allowedPeople: ctx.allowedPeople.slice() }), k = 0;
+  (Array.isArray(ops) ? ops : []).forEach(function (o, i) {
+    if (!Array.isArray(o) || o[0] !== "summon") return;
+    var L = label + " 第 " + (i + 1) + " 条 op";
+    if (!isStr(o[1])) { errs.push(L + " summon 要写人名"); return; }
+    if (ops.some(function (x) { return Array.isArray(x) && x[0] === "move"; })) { errs.push(L + " 换地点的结果里不能叫人过来，到了新地点是下一个场景的事"); return; }
+    if (++k > R.CAP.summon) { errs.push(L + " 一次最多叫 " + R.CAP.summon + " 个人过来"); return; }
+    var why = judgeSummon(st, o[1], o[2], ctx.present);
+    if (why) { errs.push(L + " 叫不来：" + why); return; }
+    if (!R.PEOPLE[o[1]]) return; // 路人：不进在场名单，不能当面交接
+    if (!has(c2.present, o[1])) c2.present.push(o[1]);
+    if (!has(c2.allowedPeople, o[1])) c2.allowedPeople.push(o[1]);
+  });
+  return c2;
+}
 function checkOutcome(st, o, label, ctx, errs, extraAllowed) {
-  if (!o || typeof o !== "object") { errs.push(label + "：结果格式不对"); return; }
+  if (!o || typeof o !== "object") { errs.push(label + "：结果格式不对（要有 blocks、ops、minutes、fact）"); return; }
+  ctx = summonPrepass(st, o.ops, label, ctx, errs);
+  // 这个结果换了地点：目的地本来就在的人可以写进旁白（引擎会让他们在那多待一会儿）
+  (Array.isArray(o.ops) ? o.ops : []).forEach(function (x) {
+    if (Array.isArray(x) && x[0] === "move" && has(R.PLACES, x[1])) Object.keys(R.PEOPLE).forEach(function (n) { if (st.people[n].at === x[1] && !has(ctx.allowedPeople, n)) ctx.allowedPeople.push(n); });
+  });
   checkBlocks(o.blocks, ctx.kind === "scene" ? R.CAP.outBlocks : [1, 4], label, errs);
   if (!isStr(o.fact)) errs.push(label + "：缺少一句 fact");
   if (ctx.kind === "scene" && !isNum(o.minutes)) errs.push(label + "：缺少 minutes");
@@ -634,7 +810,8 @@ function checkOutcome(st, o, label, ctx, errs, extraAllowed) {
   checkAbsent(blocksText(o.blocks, true), label, ctx, errs);
   var allowed = globalAmounts(st).concat(opAmounts(o.ops)).concat(extraAllowed || []);
   checkNumbers(text, allowed, label, errs);
-  checkTextOps(text, o.ops, label, errs);
+  checkTextOps(blocksText(o.blocks, false, true), o.ops, label, errs, st);
+  checkDays(st, text, label, errs);
   itemMentions(st, text, o.ops, label, errs);
 }
 // 文字里掏出了不在手里的东西
@@ -664,11 +841,14 @@ E.normalize = function (res) {
       if (x && !Array.isArray(x) && typeof x === "object" && Array.isArray(x.op)) { x = x.op; n++; }
       if (Array.isArray(x) && x[0] === "minutes" && isNum(x[1])) { if (!isNum(o.minutes)) o.minutes = x[1]; n++; return; }
       if (Array.isArray(x) && x[0] === "fact" && isStr(x[1])) { if (!isStr(o.fact)) o.fact = x[1]; n++; return; }
+      if (Array.isArray(x) && x[0] === "rel" && x[1] === "她") { x = ["stat", "love", x[2]]; n++; }                       // 她的好感本来就是 stat love
+      if (Array.isArray(x) && (x[0] === "rel" || x[0] === "favor") && isStr(x[1]) && !R.PEOPLE[x[1]] && !R.REMOTE[x[1]] && R.GENERIC_SPEAKER.test(x[1])) { n++; return; } // 路人没有好感账
       ops.push(x);
     });
     o.ops = ops;
   }
   if (!res || typeof res !== "object") return 0;
+  if (Array.isArray(res.summon) && res.ops === undefined) { res.ops = res.summon.map(function (x) { return Array.isArray(x) ? (x[0] === "summon" ? x : ["summon"].concat(x)) : ["summon", x]; }); delete res.summon; n++; }
   if (Array.isArray(res.choices)) res.choices.forEach(function (c) {
     if (!c) return; fixOut(c.outcome); if (c.gamble) { fixOut(c.gamble.win); fixOut(c.gamble.lose); }
   });
@@ -680,15 +860,22 @@ E.validate = function (st, res, kind) {
   var pend = st.pending;
   if (!pend || pend.kind !== kind) return ["引擎此刻没有在等 " + kind + " 的结果"];
   if (!res || typeof res !== "object" || Array.isArray(res)) return ["返回的不是 JSON 对象"];
-  var ctx = { kind: kind, present: pend.present.slice(), place: st.place, late: dayMin(st) >= R.LATE_DORM - 60, act: pend.act || null, allowedPeople: pend.present.slice() };
+  var ctx = { kind: kind, present: pend.present.slice(), place: st.place, late: dayMin(st) >= R.LATE_DORM - 60, act: pend.act || null, allowedPeople: pend.present.slice(), st: st };
   if (kind === "interlude" && pend.act && pend.act.who && !has(ctx.allowedPeople, pend.act.who) && R.PEOPLE[pend.act.who]) ctx.allowedPeople.push(pend.act.who);
   if (kind === "scene") {
     if (!isStr(res.title) || res.title.length > 16) errs.push("title 要有，16 字以内");
     if (res.place !== st.place) errs.push("place 应该是「" + st.place + "」，场景里换地点要用 move op");
+    if (res.ops !== undefined) { // 场景顶层 ops 只放 summon：开场就有人进来
+      if (!Array.isArray(res.ops)) errs.push("场景顶层 ops 必须是数组");
+      else {
+        res.ops.forEach(function (o, i) { if (!Array.isArray(o) || o[0] !== "summon") errs.push("场景顶层 ops 第 " + (i + 1) + " 条：这里只能放 summon，别的 op 写进选项结果"); });
+        ctx = summonPrepass(st, res.ops, "场景", ctx, errs);
+      }
+    }
     if (!Array.isArray(res.who)) errs.push("who 必须是数组");
     else res.who.forEach(function (n) {
       if (!R.PEOPLE[n]) errs.push("who 里的「" + n + "」不是能在场的人物");
-      else if (!has(pend.present, n)) errs.push("「" + n + "」此刻不在" + st.place + "（在 " + st.people[n].at + "），不能写进 who");
+      else if (!has(ctx.present, n)) errs.push("「" + n + "」此刻不在" + st.place + "（在 " + st.people[n].at + "），不能写进 who；" + (judgeSummon(st, n, "微信叫他过来", ctx.present) ? "他现在来不了，删掉" : "要他出场就在场景顶层 ops 加 [\"summon\",\"" + n + "\",\"理由\"]"));
     });
     checkBlocks(res.blocks, R.CAP.blocks, "场景", errs);
     if (!Array.isArray(res.choices)) { errs.push("choices 必须是数组"); return errs; }
@@ -793,6 +980,7 @@ function applyOps(st, ops, why, ctxPresent) {
         addMoney(st, b, b > 0 ? "向" + a + "借钱" : "借给" + a); touched[a] = 1; break;
       case "repay": repayRaw(st, a, b); touched[a] = 1; break;
       case "move": st.place = a; break;
+      case "summon": if (R.PEOPLE[a]) { if (!has(ctxPresent || [], a)) doSummon(st, a, b, 210); touched[a] = 1; } break;
       case "schedule": st.sched.push({ at: st.t + a, kind: "ai", data: { desc: b } }); break;
       case "thread":
         if (a === "open") { st.threads = st.threads.filter(function (t) { return t.id !== b; }); st.threads.push({ id: b, s: c, open: true, d: st.day }); }
@@ -832,6 +1020,7 @@ function installScene(st, res, src) {
   sc.src = src; sc.no = pend.sceneNo; sc.present = pend.present.slice(); sc.seed = pend.seed; sc.nodes = pend.nodes; sc.at = st.t; sc.interludes = 0;
   if (dayMin(st) >= R.LATE_DORM) sc.choices.push({ t: "睡觉", sys: "sleep" });
   st.scene = sc; st.sceneNo = pend.sceneNo; st.pending = null; st.dueEvents = [];
+  (Array.isArray(sc.ops) ? sc.ops : []).forEach(function (o) { if (Array.isArray(o) && o[0] === "summon" && R.PEOPLE[o[1]] && !has(sc.present, o[1])) doSummon(st, o[1], o[2], 180); });
   st.cnt.scenes++; st.day0.scenes++;
   if (src === "fallback") st.cnt.fallbackScenes++;
 }
@@ -878,6 +1067,9 @@ E.choose = function (st, i) {
   var walks = (o.ops || []).some(function (x) { return x[0] === "move"; });
   if (!walks && mins < R.SCENE_MIN_FLOOR) mins = R.SCENE_MIN_FLOOR;
   var room = dayStart(st) + R.FORCE_SLEEP - st.t; if (mins > room) mins = Math.max(0, room);
+  if (walks) Object.keys(R.PEOPLE).forEach(function (n) { // 到了新地点，那里的人留到下个场景，和结果文字对得上
+    var s = st.people[n]; if (s.at === st.place && !(s.pin && s.pin.until > st.t + mins + 30)) s.pin = { place: st.place, until: st.t + mins + 30 };
+  });
   advance(st, mins, false);
   st.scene = null;
   return { blocks: E.renderBlocks(st, o.blocks), gamble: gres, delta: diff(before, st), minutes: mins };
@@ -1064,14 +1256,14 @@ E.eat = function (st, id) {
   var opt = E.eatOptions(st).filter(function (o) { return o.id === id; })[0];
   if (!opt || !opt.ok) throw new Error("现在吃不了：" + id);
   if (opt.kind === "mooch") return { needAI: true, pending: E.beginInterlude(st, { type: "mooch", who: opt.who }) };
-  var parts = id.split(":"), text;
-  if (opt.src === "own") { eatThing(st, parts[1], 1, "own"); text = "泡面吃了一份" + R.STACKS[parts[1]].name + "，饱 +" + opt.h + "。"; }
-  else if (opt.src === "pot") { addStack(st, "n", -1, "电锅"); addStack(st, "egg", -1, "电锅"); addHunger(st, R.POT_MEAL.h); logEat(st, "pot", R.POT_MEAL.name, 0, R.POT_MEAL.h); text = "电锅咕嘟了一会儿，一锅泡面加蛋，饱 +" + R.POT_MEAL.h + "。"; }
-  else if (opt.src === "item") { eatThing(st, parts[1], 1, "item"); text = "泡面把" + opt.name + "吃了，饱 +" + opt.h + "。"; }
+  var parts = id.split(":"), text, h0 = st.h;
+  if (opt.src === "own") { eatThing(st, parts[1], 1, "own"); text = "泡面吃了一份" + R.STACKS[parts[1]].name + "，{饱}。"; }
+  else if (opt.src === "pot") { addStack(st, "n", -1, "电锅"); addStack(st, "egg", -1, "电锅"); addHunger(st, R.POT_MEAL.h); logEat(st, "pot", R.POT_MEAL.name, 0, R.POT_MEAL.h); text = "电锅咕嘟了一会儿，一锅泡面加蛋，{饱}。"; }
+  else if (opt.src === "item") { eatThing(st, parts[1], 1, "item"); text = "泡面把" + opt.name + "吃了，{饱}。"; }
   else if (opt.src === "canteen" || (opt.src === "shop" && opt.kind === "eat")) {
     if (opt.price) addMoney(st, -opt.price, opt.name); addHunger(st, opt.h); if (opt.f) setStat(st, "f", opt.f);
     logEat(st, opt.src, opt.name, opt.price, opt.h);
-    text = (opt.trip ? "泡面跑了一趟，" : "") + "吃了" + opt.name + (opt.price ? "，花了 " + fmtMoney(opt.price) + " 块" : "") + "，饱 +" + opt.h + "。";
+    text = (opt.trip ? "泡面跑了一趟，" : "") + "吃了" + opt.name + (opt.price ? "，花了 " + fmtMoney(opt.price) + " 块" : "") + "，{饱}。";
   } else if (opt.kind === "buy") {
     addMoney(st, -opt.price, opt.name); addStack(st, parts[1], 1, "小卖部"); text = (opt.trip ? "泡面跑了一趟，" : "") + "在小卖部买了一个" + R.STACKS[parts[1]].name + "，花了 " + fmtMoney(opt.price) + " 块。";
   } else if (opt.src === "takeout") {
@@ -1081,8 +1273,11 @@ E.eat = function (st, id) {
     st.cnt.eats.takeoutOrder = (st.cnt.eats.takeoutOrder || 0) + 1;
     text = "泡面下单了" + t.name + "，花了 " + fmtMoney(opt.price) + " 块，大概 " + R.TAKEOUT.delay + " 分钟后到。";
   }
-  addFact(st, text.replace(/，饱 \+\d+。$/, "").replace(/。$/, ""));
+  addFact(st, text.replace(/，\{饱\}。$/, "").replace(/。$/, ""));
   advance(st, opt.minutes, false);
+  // 饱腹写净值：吃的过程中又饿掉的那点已经扣了，和 HUD 的变化一致
+  var net = Math.round(st.h) - Math.round(h0);
+  text = text.replace("{饱}", net > 0 ? "饱 +" + net : "饱没怎么涨（本来就不饿）");
   return { text: E.render(st, text), opt: opt, present: st.scene ? st.scene.present.slice() : [], reactWanted: !!(st.scene && st.scene.present.length) };
 };
 
