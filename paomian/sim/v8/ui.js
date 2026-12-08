@@ -356,7 +356,7 @@ function eatSheet(){
       var why=g==="食堂"?"现在没开":g==="小卖部"?"现在关门了":g==="自己的存货"?"什么都没囤":g==="蹭饭"?"身边没人":"";
       if(why)html+='<h3>'+esc(head)+'</h3><p class="note">'+why+'</p>';return}
     var list=L.map(function(o){
-      var sub=(o.price?"¥"+fm(o.price):"免费")+(o.kind==="buy"?" · 进存货":" · 饱 +"+o.h)+(o.f?" · 面子 +"+o.f:"")+(o.kind==="order"?" · "+E.hm(Math.floor(m+o.minutes+o.arrive))+" 送到":" · "+o.minutes+" 分钟")+(o.why?" · "+o.why:"");
+      var sub=(o.price?"¥"+fm(o.price):"免费")+(o.kind==="buy"?" · 进存货":" · 饱 +"+o.h)+(o.f?" · 面子 "+(o.f>0?"+":"")+o.f:"")+(o.kind==="order"?" · "+E.hm(Math.floor(m+o.minutes+o.arrive))+" 送到":" · "+o.minutes+" 分钟")+(o.why?" · "+o.why:"");
       return{html:esc(o.name)+"<small>"+esc(sub)+"</small>",off:!o.ok||!canAct,go:function(){doEat(o)}}});
     var off=lists.length;lists=lists.concat(list);
     html+='<h3>'+esc(head)+'</h3>'+opts(list).replace(/data-i="(\d+)"/g,function(_,i){return'data-i="'+(+i+off)+'"'});

@@ -160,6 +160,7 @@ function fireEvent(st, ev, asleep) {
     var uid = newUid(st, "to");
     st.items[uid] = { uid: uid, name: "外卖·" + ev.data.name, icon: "🥡", tags: ["食物", "易坏"], value: [ev.data.price, ev.data.price], cond: "好", loc: "me", gone: null, owner: "me", hist: [{ d: st.day, hm: hm(Math.floor(dayMin(st))), from: "外卖", to: "me", why: "外卖送到" }], food: { h: ev.data.h, f: ev.data.f } };
     note(st, (asleep ? "睡着时" : "") + "外卖到了：" + ev.data.name + "，放在物品里，随时能吃");
+    addFact(st, "外卖" + ev.data.name + "送到了，在泡面手里");
   } else if (ev.kind === "ai") {
     st.dueEvents.push(ev.data.desc);
     note(st, "到点了：" + ev.data.desc);
